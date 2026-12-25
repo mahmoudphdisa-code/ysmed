@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EngineeringServicesRouteImport } from './routes/engineering-services'
 import { Route as MyProjectsRouteImport } from './routes/my-projects'
+import { Route as ProductsRouteImport } from './routes/products'
 import { Route as RequestRouteImport } from './routes/request'
 import { Route as SmartHomesRouteImport } from './routes/smart-homes'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -57,6 +58,11 @@ const EngineeringServicesRoute = EngineeringServicesRouteImport.update({
 const MyProjectsRoute = MyProjectsRouteImport.update({
   id: '/my-projects',
   path: '/my-projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductsRoute = ProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RequestRoute = RequestRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/engineering-services': typeof EngineeringServicesRoute
   '/my-projects': typeof MyProjectsRoute
+  '/products': typeof ProductsRoute
   '/request': typeof RequestRoute
   '/smart-homes': typeof SmartHomesRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/engineering-services': typeof EngineeringServicesRoute
   '/my-projects': typeof MyProjectsRoute
+  '/products': typeof ProductsRoute
   '/request': typeof RequestRoute
   '/smart-homes': typeof SmartHomesRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/engineering-services': typeof EngineeringServicesRoute
   '/my-projects': typeof MyProjectsRoute
+  '/products': typeof ProductsRoute
   '/request': typeof RequestRoute
   '/smart-homes': typeof SmartHomesRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/engineering-services'
     | '/my-projects'
+    | '/products'
     | '/request'
     | '/smart-homes'
     | '/account'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/engineering-services'
     | '/my-projects'
+    | '/products'
     | '/request'
     | '/smart-homes'
     | '/account'
@@ -194,6 +205,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/engineering-services'
     | '/my-projects'
+    | '/products'
     | '/request'
     | '/smart-homes'
     | '/_authenticated/account'
@@ -212,6 +224,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   EngineeringServicesRoute: typeof EngineeringServicesRoute
   MyProjectsRoute: typeof MyProjectsRoute
+  ProductsRoute: typeof ProductsRoute
   RequestRoute: typeof RequestRoute
   SmartHomesRoute: typeof SmartHomesRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/my-projects'
       fullPath: '/my-projects'
       preLoaderRoute: typeof MyProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/products': {
+      id: '/products'
+      path: '/products'
+      fullPath: '/products'
+      preLoaderRoute: typeof ProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/request': {
@@ -363,6 +383,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   EngineeringServicesRoute: EngineeringServicesRoute,
   MyProjectsRoute: MyProjectsRoute,
+  ProductsRoute: ProductsRoute,
   RequestRoute: RequestRoute,
   SmartHomesRoute: SmartHomesRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,

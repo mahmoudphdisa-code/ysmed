@@ -30,6 +30,11 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).toBe("/engineering-services");
   });
 
+  it("matches public route /products", () => {
+    const matches = router.matchRoutes("/products");
+    expect(matches.at(-1)?.routeId).toBe("/products");
+  });
+
   it("matches customer route /my-projects", () => {
     const matches = router.matchRoutes("/my-projects");
     expect(matches.at(-1)?.routeId).toBe("/my-projects");

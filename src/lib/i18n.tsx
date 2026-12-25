@@ -10,6 +10,7 @@ const dict = {
   engineeringServices: { en: "Graduation Project Services", ar: "خدمات مشاريع التخرج" },
   myProjects: { en: "My Requests", ar: "طلباتي" },
   smartHomes: { en: "Smart Homes", ar: "المنازل الذكية" },
+  products: { en: "Products", ar: "منتجاتنا" },
   solutions: { en: "Innovative Solutions", ar: "الحلول المبتكرة" },
   projects: { en: "Projects", ar: "المشاريع" },
   about: { en: "About Us", ar: "من نحن" },

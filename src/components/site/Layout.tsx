@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { Menu, X, Globe, ChevronRight, ChevronDown, User, Sparkles, GraduationCap, Cpu, Phone, Info } from "lucide-react";
+import { Menu, X, Globe, ChevronRight, ChevronDown, User, Sparkles, GraduationCap, Cpu, Phone, Info, Factory } from "lucide-react";
 import logo from "@/assets/ysmed-logo.png";
 import { useI18n } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
@@ -23,6 +23,14 @@ const serviceItems = [
     descEn: "Smart living, premium automation & IoT systems",
     descAr: "حلول المنازل الذكية الفاخرة والأتمتة المتقدمة",
     color: "text-gold bg-gold/15",
+  },
+  {
+    to: "/products",
+    k: "products",
+    icon: Factory,
+    descEn: "Industrial machinery, power equipment & automation hardware",
+    descAr: "المنتجات والماكينات الصناعية وأنظمة الطاقة والأتمتة",
+    color: "text-sky-400 bg-sky-500/15",
   },
   {
     to: "/solutions",
@@ -57,6 +65,7 @@ const nav = [
   { to: "/", k: "home" },
   { to: "/engineering-services", k: "engineeringServices", isHighlighted: true },
   { to: "/smart-homes", k: "smartHomes", isSpecial: true },
+  { to: "/products", k: "products" },
   { to: "/solutions", k: "solutions" },
   { to: "/my-projects", k: "myProjects" },
   { to: "/about", k: "about" },
@@ -96,6 +105,7 @@ export function Navbar() {
   const isServicesActive =
     pathname.startsWith("/engineering-services") ||
     pathname.startsWith("/smart-homes") ||
+    pathname.startsWith("/products") ||
     pathname.startsWith("/solutions");
 
   const isContactActive = pathname.startsWith("/contact") || pathname.startsWith("/about");
