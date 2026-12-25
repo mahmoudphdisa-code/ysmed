@@ -10,7 +10,6 @@ import {
   Edit,
   Trash2,
   Check,
-  Upload,
   Eye,
   EyeOff,
   Star,
@@ -37,6 +36,7 @@ import {
   saveLocalIndustrialProducts,
   type ManagedIndustrialProduct,
 } from "@/hooks/useIndustrialProducts";
+import { MultiImageManager } from "./MultiImageManager";
 import industryImg from "@/assets/industry.jpg";
 
 interface IndustrialStoreTabProps {
@@ -65,7 +65,7 @@ interface ProductFormState {
   stock_quantity: number;
   voltage: VoltagePhase;
   grade: IndustrialGrade;
-  image_url: string;
+  images: string[];
   in_stock: boolean;
   is_popular: boolean;
   is_deal: boolean;
@@ -90,7 +90,7 @@ const DEFAULT_FORM: ProductFormState = {
   stock_quantity: 10,
   voltage: "380V 3-Phase",
   grade: "Heavy Duty",
-  image_url: "",
+  images: [],
   in_stock: true,
   is_popular: false,
   is_deal: false,
@@ -120,7 +120,6 @@ export function IndustrialStoreTab({
 
   // Add/Edit Modal state
   const [editingProduct, setEditingProduct] = useState<ManagedIndustrialProduct | null>(null);
-  const [uploadingImage, setUploadingImage] = useState(false);
   const [form, setForm] = useState<ProductFormState>(DEFAULT_FORM);
 
   // Reset form when opened fresh via the top dashboard button
@@ -130,7 +129,7 @@ export function IndustrialStoreTab({
         ...DEFAULT_FORM,
         slug: `ysmed-ind-${Date.now().toString(36)}`,
         sku: `YSM-IND-${Date.now().toString().slice(-4)}`,
-        image_url: industryImg,
+        images: [],
       });
     }
   }, [createModalOpen, editingProduct]);
@@ -179,7 +178,7 @@ export function IndustrialStoreTab({
       ...DEFAULT_FORM,
       slug: `ysmed-ind-${Date.now().toString(36)}`,
       sku: `YSM-IND-${Date.now().toString().slice(-4)}`,
-      image_url: industryImg,
+      images: [],
     });
     setCreateModalOpen(true);
   };
@@ -204,7 +203,7 @@ export function IndustrialStoreTab({
       stock_quantity: prod.stockQuantity ?? (prod.inStock ? 10 : 0),
       voltage: prod.voltage,
       grade: prod.grade,
-      image_url: prod.images[0] || "",
+      images: Array.isArray(prod.images) ? [...prod.images] : [],
       in_stock: prod.inStock,
       is_popular: Boolean(prod.isPopular),
       is_deal: Boolean(prod.isDeal),
@@ -216,35 +215,6 @@ export function IndustrialStoreTab({
   const closeModal = () => {
     setCreateModalOpen(false);
     setEditingProduct(null);
-  };
-
-  const handleUploadImage = async (file: File) => {
-    setUploadingImage(true);
-    try {
-      const ext = file.name.split(".").pop() || "jpg";
-      const cleanName = `ind_${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
-      const filePath = `industrial-products/${cleanName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("inquiry-attachments")
-        .upload(filePath, file, { cacheControl: "3600", upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage
-        .from("inquiry-attachments")
-        .getPublicUrl(filePath);
-
-      setForm((prev) => ({ ...prev, image_url: urlData.publicUrl }));
-      toast.success(
-        lang === "ar" ? "تم رفع صورة المنتج بنجاح!" : "Product image uploaded successfully!"
-      );
-    } catch (err) {
-      console.error("Industrial image upload error:", err);
-      toast.error(err instanceof Error ? err.message : "Error uploading image");
-    } finally {
-      setUploadingImage(false);
-    }
   };
 
   const handleSaveProduct = async () => {
@@ -272,7 +242,7 @@ export function IndustrialStoreTab({
         ? Math.round(Number(form.original_price_egp))
         : null;
     const basePrice = Math.round(Number(form.base_price_egp));
-    const imageArr = [form.image_url.trim() || industryImg];
+    const imageArr = form.images.length > 0 ? form.images : [industryImg];
 
     const payload = {
       slug: slugVal,
@@ -1240,55 +1210,17 @@ export function IndustrialStoreTab({
               </div>
             </div>
 
-            {/* Image URL / Upload */}
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">
-                {lang === "ar"
-                  ? "صورة المنتج (رابط أو رفع من الجهاز)"
-                  : "Product Image (URL or Upload)"}
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={form.image_url}
-                  onChange={(e) => setForm((p) => ({ ...p, image_url: e.target.value }))}
-                  placeholder="https://... or upload"
-                  className="w-full flex-1 rounded-xl border border-input bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary font-mono"
-                  dir="ltr"
-                />
-                <label className="relative inline-flex items-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary hover:bg-primary/20 cursor-pointer transition-colors whitespace-nowrap">
-                  <Upload className="size-3.5" />
-                  <span>
-                    {uploadingImage
-                      ? lang === "ar"
-                        ? "جاري الرفع..."
-                        : "Uploading..."
-                      : t("uploadImage")}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingImage}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleUploadImage(file);
-                    }}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              {form.image_url && (
-                <div className="flex items-center gap-3 pt-2">
-                  <img
-                    src={form.image_url}
-                    alt="Preview"
-                    className="size-16 rounded-xl object-cover border border-border"
-                  />
-                  <p className="text-[11px] text-muted-foreground truncate max-w-sm">
-                    {form.image_url}
-                  </p>
-                </div>
-              )}
-            </div>
+            {/* Multiple Images Upload / URL Manager (Optional) */}
+            <MultiImageManager
+              images={form.images}
+              onChange={(imgs) => setForm((p) => ({ ...p, images: imgs }))}
+              storageFolder="industrial-products"
+              label={
+                lang === "ar"
+                  ? "صور المنتج (اختياري — يمكنك رفع عدة صور)"
+                  : "Product Images (Optional — upload multiple)"
+              }
+            />
 
             {/* Status & Offer Flags */}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

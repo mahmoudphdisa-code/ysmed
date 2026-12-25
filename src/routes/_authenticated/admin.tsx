@@ -67,6 +67,7 @@ import {
   type ManagedIndustrialProduct,
 } from "@/hooks/useIndustrialProducts";
 import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
+import { MultiImageManager } from "@/components/admin/MultiImageManager";
 import {
   fetchAllAdminRequests,
   adminUpdateRequestStatus,
@@ -307,7 +308,6 @@ function Page() {
   const [smartStockFilter, setSmartStockFilter] = useState<"all" | "in_stock" | "out_of_stock" | "visible" | "hidden">("all");
   const [editingSmartProduct, setEditingSmartProduct] = useState<SmartProduct | null>(null);
   const [isCreatingSmartProduct, setIsCreatingSmartProduct] = useState<boolean>(false);
-  const [uploadingProductImage, setUploadingProductImage] = useState<boolean>(false);
   const [quickPriceEditingId, setQuickPriceEditingId] = useState<string | null>(null);
   const [quickPriceValue, setQuickPriceValue] = useState<number>(0);
 
@@ -325,7 +325,7 @@ function Page() {
     original_price_egp: number | undefined;
     stock_quantity: number;
     protocol: Protocol;
-    image_url: string;
+    images: string[];
     in_stock: boolean;
     is_popular: boolean;
     is_deal: boolean;
@@ -343,7 +343,7 @@ function Page() {
     original_price_egp: undefined,
     stock_quantity: 25,
     protocol: "Wi-Fi",
-    image_url: "",
+    images: [],
     in_stock: true,
     is_popular: false,
     is_deal: false,
@@ -1312,7 +1312,7 @@ function Page() {
       original_price_egp: undefined,
       stock_quantity: 25,
       protocol: "Wi-Fi",
-      image_url: "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=800&q=80",
+      images: [],
       in_stock: true,
       is_popular: false,
       is_deal: false,
@@ -1336,40 +1336,13 @@ function Page() {
       original_price_egp: prod.originalPriceEGP,
       stock_quantity: prod.stockQuantity ?? (prod.inStock ? 25 : 0),
       protocol: prod.protocol,
-      image_url: prod.images[0] || "",
+      images: Array.isArray(prod.images) ? [...prod.images] : [],
       in_stock: prod.inStock,
       is_popular: Boolean(prod.isPopular),
       is_deal: Boolean(prod.isDeal),
       is_hidden: Boolean(prod.isHidden),
     });
     setIsCreatingSmartProduct(true);
-  };
-
-  const handleUploadProductImage = async (file: File) => {
-    setUploadingProductImage(true);
-    try {
-      const ext = file.name.split(".").pop() || "jpg";
-      const cleanName = `prod_${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
-      const filePath = `products/${cleanName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("inquiry-attachments")
-        .upload(filePath, file, { cacheControl: "3600", upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage
-        .from("inquiry-attachments")
-        .getPublicUrl(filePath);
-
-      setSmartProductForm((prev) => ({ ...prev, image_url: urlData.publicUrl }));
-      toast.success(lang === "ar" ? "تم رفع صورة الجهاز بنجاح!" : "Product image uploaded successfully!");
-    } catch (err) {
-      console.error("Upload image error:", err);
-      toast.error(err instanceof Error ? err.message : "Error uploading image");
-    } finally {
-      setUploadingProductImage(false);
-    }
   };
 
   const handleSaveSmartProduct = async () => {
@@ -1399,7 +1372,10 @@ function Page() {
         original_price_egp: smartProductForm.original_price_egp ? Math.round(Number(smartProductForm.original_price_egp)) : null,
         stock_quantity: stockQty,
         protocol: smartProductForm.protocol,
-        images: [smartProductForm.image_url || "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=800&q=80"],
+        images:
+          smartProductForm.images.length > 0
+            ? smartProductForm.images
+            : ["https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=800&q=80"],
         in_stock: isPositiveStock,
         is_popular: smartProductForm.is_popular,
         is_deal: smartProductForm.is_deal,
@@ -4555,49 +4531,17 @@ function Page() {
               </div>
             </div>
 
-            {/* Image Upload or URL */}
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">
-                {lang === "ar" ? "صورة الجهاز (رابط أو رفع من الجهاز)" : "Product Image (URL or Upload)"}
-              </label>
-              <div className="flex gap-2">
-                <input
-                  value={smartProductForm.image_url}
-                  onChange={(e) => setSmartProductForm((p) => ({ ...p, image_url: e.target.value }))}
-                  placeholder="https://... or upload below"
-                  className="w-full flex-1 rounded-xl border border-input bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary font-mono"
-                  dir="ltr"
-                />
-
-                <label className="relative inline-flex items-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary hover:bg-primary/20 cursor-pointer transition-colors whitespace-nowrap">
-                  <Upload className="size-3.5" />
-                  <span>{uploadingProductImage ? (lang === "ar" ? "جاري الرفع..." : "Uploading...") : t("uploadImage")}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    disabled={uploadingProductImage}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleUploadProductImage(file);
-                    }}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              {smartProductForm.image_url && (
-                <div className="flex items-center gap-3 pt-2">
-                  <img
-                    src={smartProductForm.image_url}
-                    alt="Preview"
-                    className="size-16 rounded-xl object-cover border border-border"
-                  />
-                  <p className="text-[11px] text-muted-foreground truncate max-w-sm">
-                    {smartProductForm.image_url}
-                  </p>
-                </div>
-              )}
-            </div>
+            {/* Multiple Images Upload / URL Manager (Optional) */}
+            <MultiImageManager
+              images={smartProductForm.images}
+              onChange={(imgs) => setSmartProductForm((p) => ({ ...p, images: imgs }))}
+              storageFolder="products"
+              label={
+                lang === "ar"
+                  ? "صور الجهاز (اختياري — يمكنك رفع عدة صور)"
+                  : "Product Images (Optional — upload multiple)"
+              }
+            />
 
             {/* Flags: In Stock, Popular, Deal, Hidden */}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
