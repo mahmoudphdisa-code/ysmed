@@ -123,6 +123,7 @@ export const industrialCategories = [
   { id: "power", name: i18("UPS & Backup Power", "أنظمة UPS والطاقة"), icon: "BatteryCharging", count: 2 },
   { id: "stabilizers", name: i18("Voltage Stabilizers", "منظمات الجهد"), icon: "Gauge", count: 2 },
   { id: "automation", name: i18("PLC & Control Panels", "لوحات التحكم والأتمتة"), icon: "Cpu", count: 2 },
+  { id: "cnc", name: i18("CNC & Automation", "ماكينات CNC والأتمتة"), icon: "Crosshair", count: 0 },
   { id: "motors", name: i18("Motors & Industrial Pumps", "المحركات والمضخات"), icon: "Cog", count: 2 },
   { id: "compressors", name: i18("Air Compressors", "ضواغط الهواء"), icon: "Wind", count: 1 },
   { id: "welding", name: i18("Welding & Fabrication", "ماكينات اللحام والتشكيل"), icon: "Flame", count: 1 },

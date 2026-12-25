@@ -8,6 +8,7 @@ import {
   Flame,
   Sun,
   PackageCheck,
+  Crosshair,
 } from "lucide-react";
 import { industrialCategories } from "@/data/industrialProductsData";
 import { useI18n } from "@/lib/i18n";
@@ -17,6 +18,7 @@ const iconMap: Record<string, React.ElementType> = {
   BatteryCharging,
   Gauge,
   Cpu,
+  Crosshair,
   Cog,
   Wind,
   Flame,
