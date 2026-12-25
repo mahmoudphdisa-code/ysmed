@@ -622,27 +622,32 @@ function Page() {
       )
       .subscribe();
 
-    const indChannel = supabase
-      .channel("admin-industrial-products-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "industrial_products" },
-        (payload) => {
-          if (payload.eventType === "INSERT") {
-            const newP = mapDbRowToIndustrialProduct(payload.new);
-            setIndustrialProductsList((prev) => [newP, ...prev.filter((p) => p.id !== newP.id)]);
-          } else if (payload.eventType === "UPDATE") {
-            const updP = mapDbRowToIndustrialProduct(payload.new);
-            setIndustrialProductsList((prev) => prev.map((p) => (p.id === updP.id ? { ...p, ...updP } : p)));
-          } else if (payload.eventType === "DELETE") {
-            const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
-            if (oldId) {
-              setIndustrialProductsList((prev) => prev.filter((p) => p.id !== oldId));
+    let indChannel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      indChannel = supabase
+        .channel(`admin-industrial-products-live-${Date.now()}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "industrial_products" },
+          (payload) => {
+            if (payload.eventType === "INSERT") {
+              const newP = mapDbRowToIndustrialProduct(payload.new);
+              setIndustrialProductsList((prev) => [newP, ...prev.filter((p) => p.id !== newP.id)]);
+            } else if (payload.eventType === "UPDATE") {
+              const updP = mapDbRowToIndustrialProduct(payload.new);
+              setIndustrialProductsList((prev) => prev.map((p) => (p.id === updP.id ? { ...p, ...updP } : p)));
+            } else if (payload.eventType === "DELETE") {
+              const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
+              if (oldId) {
+                setIndustrialProductsList((prev) => prev.filter((p) => p.id !== oldId));
+              }
             }
           }
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
+    } catch (e) {
+      console.warn("Admin industrial realtime subscribe warning:", e);
+    }
 
     const engChannel = supabase
       .channel("admin-project-requests-live")
@@ -661,7 +666,7 @@ function Page() {
       supabase.removeChannel(profChannel);
       supabase.removeChannel(projChannel);
       supabase.removeChannel(smartChannel);
-      supabase.removeChannel(indChannel);
+      if (indChannel) supabase.removeChannel(indChannel);
       supabase.removeChannel(engChannel);
     };
   }, [fetchData, lang]);
