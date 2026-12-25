@@ -186,6 +186,7 @@ function mapDbRowToSmartProduct(row: any): SmartProduct {
     stockQuantity: typeof row.stock_quantity === "number" ? row.stock_quantity : (row.in_stock ? 25 : 0),
     isPopular: row.is_popular,
     isDeal: row.is_deal,
+    isHidden: Boolean(row.is_hidden),
     rating: Number(row.rating) || 4.9,
     reviewsCount: row.reviews_count || 15,
     availableColors: colorsArr,
@@ -303,7 +304,7 @@ function Page() {
   const [smartSearch, setSmartSearch] = useState<string>("");
   const [smartCategoryFilter, setSmartCategoryFilter] = useState<string>("all");
   const [smartProtocolFilter, setSmartProtocolFilter] = useState<string>("all");
-  const [smartStockFilter, setSmartStockFilter] = useState<"all" | "in_stock" | "out_of_stock">("all");
+  const [smartStockFilter, setSmartStockFilter] = useState<"all" | "in_stock" | "out_of_stock" | "visible" | "hidden">("all");
   const [editingSmartProduct, setEditingSmartProduct] = useState<SmartProduct | null>(null);
   const [isCreatingSmartProduct, setIsCreatingSmartProduct] = useState<boolean>(false);
   const [uploadingProductImage, setUploadingProductImage] = useState<boolean>(false);
@@ -843,6 +844,8 @@ function Page() {
       if (smartProtocolFilter !== "all" && p.protocol !== smartProtocolFilter) return false;
       if (smartStockFilter === "in_stock" && !p.inStock) return false;
       if (smartStockFilter === "out_of_stock" && p.inStock) return false;
+      if (smartStockFilter === "visible" && p.isHidden) return false;
+      if (smartStockFilter === "hidden" && !p.isHidden) return false;
 
       if (smartSearch.trim()) {
         const q = smartSearch.toLowerCase();
@@ -1337,7 +1340,7 @@ function Page() {
       in_stock: prod.inStock,
       is_popular: Boolean(prod.isPopular),
       is_deal: Boolean(prod.isDeal),
-      is_hidden: false,
+      is_hidden: Boolean(prod.isHidden),
     });
     setIsCreatingSmartProduct(true);
   };
@@ -1432,6 +1435,7 @@ function Page() {
                   stockQuantity: stockQty,
                   isPopular: payload.is_popular,
                   isDeal: payload.is_deal,
+                  isHidden: payload.is_hidden,
                 }
               : p
           )
@@ -1474,6 +1478,7 @@ function Page() {
             stockQuantity: stockQty,
             isPopular: payload.is_popular,
             isDeal: payload.is_deal,
+            isHidden: payload.is_hidden,
             rating: 5.0,
             reviewsCount: 1,
           };
@@ -1550,6 +1555,32 @@ function Page() {
         .eq("id", id);
       if (error) console.warn("Price update DB error:", error.message);
       toast.success(lang === "ar" ? "تم تحديث السعر فورياً!" : "Price updated instantly!");
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleToggleSmartVisibility = async (prod: SmartProduct) => {
+    const nextHidden = !prod.isHidden;
+    setSmartProductsList((prev) =>
+      prev.map((p) => (p.id === prod.id ? { ...p, isHidden: nextHidden } : p))
+    );
+    try {
+      const { error } = await supabase
+        .from("smart_products")
+        .update({ is_hidden: nextHidden, updated_at: new Date().toISOString() })
+        .eq("id", prod.id);
+
+      if (error) console.warn("Toggle visibility DB error:", error.message);
+      toast.success(
+        nextHidden
+          ? lang === "ar"
+            ? `تم إخفاء "${prod.title.ar}" من الموقع`
+            : `"${prod.title.en}" is now hidden from the website`
+          : lang === "ar"
+          ? `تم إظهار "${prod.title.ar}" على الموقع`
+          : `"${prod.title.en}" is now visible on the website`
+      );
     } catch (e) {
       console.error(e);
     }
@@ -3838,12 +3869,14 @@ function Page() {
                 <div className="sm:col-span-2">
                   <select
                     value={smartStockFilter}
-                    onChange={(e) => setSmartStockFilter(e.target.value as "all" | "in_stock" | "out_of_stock")}
+                    onChange={(e) => setSmartStockFilter(e.target.value as "all" | "in_stock" | "out_of_stock" | "visible" | "hidden")}
                     className="w-full rounded-2xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary cursor-pointer"
                   >
                     <option value="all">{lang === "ar" ? "كل الحالات" : "All Stock"}</option>
                     <option value="in_stock">{lang === "ar" ? "متوفر بالمخزن" : "In Stock"}</option>
                     <option value="out_of_stock">{lang === "ar" ? "غير متوفر" : "Out of Stock"}</option>
+                    <option value="visible">{lang === "ar" ? "ظاهر بالموقع" : "Visible on Site"}</option>
+                    <option value="hidden">{lang === "ar" ? "مخفي من الموقع" : "Hidden from Site"}</option>
                   </select>
                 </div>
               </div>
@@ -3911,7 +3944,7 @@ function Page() {
                           : 0;
 
                         return (
-                          <tr key={prod.id} className="transition-colors hover:bg-surface/40">
+                          <tr key={prod.id} className={`transition-colors hover:bg-surface/40 ${prod.isHidden ? "opacity-60" : ""}`}>
                             {/* Product Info */}
                             <td className="p-4">
                               <div className="flex items-center gap-3">
@@ -4070,7 +4103,12 @@ function Page() {
                                     Deal
                                   </span>
                                 )}
-                                {!prod.isPopular && !prod.isDeal && (
+                                {prod.isHidden && (
+                                  <span className="rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold">
+                                    {t("hidden")}
+                                  </span>
+                                )}
+                                {!prod.isPopular && !prod.isDeal && !prod.isHidden && (
                                   <span className="text-muted-foreground/50 text-[11px]">—</span>
                                 )}
                               </div>
@@ -4079,6 +4117,25 @@ function Page() {
                             {/* Actions */}
                             <td className="p-4 text-end">
                               <div className="inline-flex items-center gap-1">
+                                <button
+                                  onClick={() => handleToggleSmartVisibility(prod)}
+                                  title={
+                                    prod.isHidden
+                                      ? lang === "ar"
+                                        ? "إظهار على الموقع"
+                                        : "Show on website"
+                                      : lang === "ar"
+                                      ? "إخفاء من الموقع"
+                                      : "Hide from website"
+                                  }
+                                  className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-surface hover:text-amber-400"
+                                >
+                                  {prod.isHidden ? (
+                                    <Eye className="size-4" />
+                                  ) : (
+                                    <EyeOff className="size-4" />
+                                  )}
+                                </button>
                                 <button
                                   onClick={() => openEditSmartProductModal(prod)}
                                   title={lang === "ar" ? "تعديل الجهاز" : "Edit product"}
@@ -4542,8 +4599,8 @@ function Page() {
               )}
             </div>
 
-            {/* Flags: In Stock, Popular, Deal */}
-            <div className="grid gap-3 sm:grid-cols-3">
+            {/* Flags: In Stock, Popular, Deal, Hidden */}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <label className="flex items-center gap-2.5 rounded-2xl bg-surface/60 p-3 border border-border/50 cursor-pointer">
                 <input
                   type="checkbox"
@@ -4572,6 +4629,16 @@ function Page() {
                   className="rounded text-primary focus:ring-primary size-4"
                 />
                 <span className="text-xs font-semibold text-foreground">{lang === "ar" ? "عرض خاص (Deal)" : "Special Deal"}</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 rounded-2xl bg-surface/60 p-3 border border-border/50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={smartProductForm.is_hidden}
+                  onChange={(e) => setSmartProductForm((p) => ({ ...p, is_hidden: e.target.checked }))}
+                  className="rounded text-primary focus:ring-primary size-4"
+                />
+                <span className="text-xs font-semibold text-foreground">{lang === "ar" ? "إخفاء من الموقع" : "Hide on Website"}</span>
               </label>
             </div>
 

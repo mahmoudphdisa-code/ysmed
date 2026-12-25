@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { smartProducts as initialSmartProducts, type SmartProduct, type Protocol, type SwitchColor, type GangCount } from "@/data/smartHomesData";
 
+let smartChannelSeq = 0;
+
 export function useSmartProducts() {
   const [products, setProducts] = useState<SmartProduct[]>(initialSmartProducts);
   const [loading, setLoading] = useState<boolean>(true);
@@ -77,6 +79,7 @@ export function useSmartProducts() {
             stockQuantity: typeof row.stock_quantity === "number" ? row.stock_quantity : (row.in_stock ? 25 : 0),
             isPopular: row.is_popular,
             isDeal: row.is_deal,
+            isHidden: Boolean(row.is_hidden),
             rating: Number(row.rating) || 4.9,
             reviewsCount: row.reviews_count || 12,
             availableColors: colorsArr,
@@ -85,7 +88,7 @@ export function useSmartProducts() {
           };
         });
 
-        setProducts(mapped);
+        setProducts(mapped.filter((p) => !p.isHidden));
       } else {
         // Table exists but is empty, fallback to initial catalog
         setProducts(initialSmartProducts);
@@ -101,9 +104,10 @@ export function useSmartProducts() {
   useEffect(() => {
     fetchProducts();
 
-    // Subscribe to Supabase Realtime updates on public.smart_products
+    // Subscribe to Supabase Realtime updates on public.smart_products with unique channel name
+    smartChannelSeq += 1;
     const channel = supabase
-      .channel("smart-products-live")
+      .channel(`smart-products-live-${smartChannelSeq}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "smart_products" },
