@@ -128,7 +128,7 @@ function ProductsPage() {
       <ProductsFAQ />
 
       {/* Floating Cart & Wishlist Quick-Access Pills */}
-      <div className="fixed bottom-6 end-6 z-40 flex items-center gap-2">
+      <div className="fixed bottom-20 md:bottom-6 end-4 md:end-6 z-40 flex items-center gap-2">
         <button
           onClick={() => setIsWishlistOpen(true)}
           className="flex size-12 items-center justify-center rounded-full bg-card/95 backdrop-blur-xl border border-border/80 text-foreground shadow-2xl hover:border-rose-500/50 hover:text-rose-400 transition-all active:scale-95 relative"

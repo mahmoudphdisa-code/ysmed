@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">YSMED</string>
+    <string name="title_activity_main">YSMED</string>
+    <string name="package_name">com.ysmed.app</string>
+    <string name="custom_url_scheme">com.ysmed.app</string>
+</resources>

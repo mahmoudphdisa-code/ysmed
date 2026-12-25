@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { I18nProvider } from "../lib/i18n";
 import { ThemeProvider } from "../lib/theme";
 import { Navbar, Footer } from "../components/site/Layout";
+import { MobileBottomNav } from "../components/site/MobileBottomNav";
+import { NativeAppBridge } from "../components/site/NativeAppBridge";
 import { Splash } from "../components/site/Splash";
 import { Toaster } from "../components/ui/sonner";
 
@@ -78,7 +80,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#080D16" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "YSMED" },
       { title: "YSMED for Innovative Solutions" },
       { name: "description", content: "Smart technology, automation, renewable energy and power solutions — a Magdy Group company." },
       { property: "og:type", content: "website" },
@@ -89,7 +96,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" },
@@ -128,10 +137,12 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ThemeProvider>
         <I18nProvider>
+          <NativeAppBridge />
           <Splash />
           <Navbar />
-          <main className="min-h-screen"><Outlet /></main>
+          <main className="min-h-screen pb-16 md:pb-0"><Outlet /></main>
           <Footer />
+          <MobileBottomNav />
           <Toaster />
         </I18nProvider>
       </ThemeProvider>

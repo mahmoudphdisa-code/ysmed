@@ -1,0 +1,80 @@
+name: Build Android App (APK / AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Build output type"
+        required: false
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release-aab
+  push:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "capacitor.config.ts"
+      - "capacitor-dist/**"
+      - ".github/workflows/build-android.yml"
+
+jobs:
+  build-android:
+    name: Build YSMED Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        if: ${{ inputs.build_type != 'release-aab' }}
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Debug APK Artifact
+        if: ${{ inputs.build_type != 'release-aab' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: YSMED-Android-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Build Release App Bundle (AAB)
+        if: ${{ inputs.build_type == 'release-aab' }}
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Upload Release AAB Artifact
+        if: ${{ inputs.build_type == 'release-aab' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: YSMED-Android-Release-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30

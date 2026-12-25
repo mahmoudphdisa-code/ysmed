@@ -120,7 +120,7 @@ function SmartHomesPage() {
       {/* ═══════════════════════════════════════════════════════════════════════
           FLOATING SHOPPING PILL (CART & WISHLIST QUICK ACCESS)
       ═══════════════════════════════════════════════════════════════════════ */}
-      <div className="fixed bottom-6 end-6 z-40 flex items-center gap-2">
+      <div className="fixed bottom-20 md:bottom-6 end-4 md:end-6 z-40 flex items-center gap-2">
         {/* Wishlist Pill */}
         <button
           onClick={() => setIsWishlistOpen(true)}

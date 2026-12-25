@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080D16" />
+    <title>YSMED — Offline</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Cairo", sans-serif;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #11223d 0%, #080d16 58%);
+        color: #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: rgba(17, 29, 48, 0.78);
+        border: 1px solid rgba(4, 184, 244, 0.25);
+        border-radius: 24px;
+        padding: 36px 28px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .badge {
+        width: 68px;
+        height: 68px;
+        border-radius: 18px;
+        background: rgba(4, 184, 244, 0.14);
+        border: 1px solid rgba(4, 184, 244, 0.35);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        color: #04b8f4;
+        font-size: 28px;
+      }
+      h1 { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+      h2 { font-size: 17px; font-weight: 700; color: #ffd000; margin-bottom: 14px; direction: rtl; }
+      p { font-size: 14px; line-height: 1.6; color: #94a3b8; margin-bottom: 8px; }
+      p.ar { direction: rtl; margin-bottom: 24px; }
+      button {
+        width: 100%;
+        border: none;
+        border-radius: 999px;
+        padding: 14px 24px;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        color: #080d16;
+        background: linear-gradient(120deg, #04b8f4, #38bdf8 55%, #ffd000);
+        box-shadow: 0 0 28px rgba(4, 184, 244, 0.35);
+      }
+      button:active { transform: scale(0.98); }
+      .brand { margin-top: 20px; font-size: 11px; letter-spacing: 0.14em; color: #64748b; text-transform: uppercase; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="badge" aria-hidden="true">&#9889;</div>
+      <h1>No Internet Connection</h1>
+      <h2>لا يوجد اتصال بالإنترنت</h2>
+      <p>Please check your Wi-Fi or mobile data connection and try again.</p>
+      <p class="ar">يرجى التحقق من اتصال الواي فاي أو بيانات الهاتف والمحاولة مرة أخرى.</p>
+      <button onclick="window.location.href = 'https://ysmed-46td.vercel.app/';">
+        Retry Connection &nbsp;/&nbsp; إعادة المحاولة
+      </button>
+      <div class="brand">YSMED &bull; A Magdy Group Company</div>
+    </div>
+    <script>
+      window.addEventListener("online", function () {
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>
