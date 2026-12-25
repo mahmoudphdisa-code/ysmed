@@ -9,7 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useIndustrialWishlist } from "@/hooks/useIndustrialWishlist";
 import { useIndustrialCart } from "@/hooks/useIndustrialCart";
-import { industrialProducts, type IndustrialProduct } from "@/data/industrialProductsData";
+import { type IndustrialProduct } from "@/data/industrialProductsData";
+import { useIndustrialProducts } from "@/hooks/useIndustrialProducts";
 import { useI18n } from "@/lib/i18n";
 
 interface ProductsWishlistModalProps {
@@ -25,8 +26,9 @@ export function ProductsWishlistModal({
   const { lang, tl } = useI18n();
   const { wishlistIds, toggleWishlist, clearWishlist } = useIndustrialWishlist();
   const { addToCart } = useIndustrialCart();
+  const { products } = useIndustrialProducts();
 
-  const savedProducts = industrialProducts.filter((p) => wishlistIds.includes(p.id));
+  const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>

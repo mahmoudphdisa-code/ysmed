@@ -50,6 +50,7 @@ import {
   Cpu,
   Receipt,
   FileCheck,
+  Factory,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,6 +60,13 @@ import { useI18n } from "@/lib/i18n";
 import { solutions } from "@/data/solutions";
 import { initialProjects, type PortfolioProject } from "@/data/portfolio";
 import { smartProducts as initialSmartProducts, type SmartProduct, type Protocol, smartCategories } from "@/data/smartHomesData";
+import { industrialProducts as initialIndustrialProducts } from "@/data/industrialProductsData";
+import {
+  mapDbRowToIndustrialProduct,
+  loadLocalIndustrialProducts,
+  type ManagedIndustrialProduct,
+} from "@/hooks/useIndustrialProducts";
+import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
 import {
   fetchAllAdminRequests,
   adminUpdateRequestStatus,
@@ -195,11 +203,11 @@ function Page() {
   const [customers, setCustomers] = useState<Profile[]>([]);
   const [rolesMap, setRolesMap] = useState<Record<string, string>>({});
   
-  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store
-  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store">(() => {
+  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store
+  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store">(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search).get("tab");
-      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store") {
+      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store") {
         return p;
       }
     }
@@ -217,7 +225,7 @@ function Page() {
     return "all";
   });
 
-  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store") => {
+  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store") => {
     setTabState(newTab);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -341,6 +349,13 @@ function Page() {
     is_hidden: false,
   });
 
+  // Industrial Products & Offers State
+  const [industrialProductsList, setIndustrialProductsList] = useState<ManagedIndustrialProduct[]>(
+    () => loadLocalIndustrialProducts() ?? initialIndustrialProducts
+  );
+  const [industrialDbConnected, setIndustrialDbConnected] = useState<boolean>(false);
+  const [isCreatingIndustrialProduct, setIsCreatingIndustrialProduct] = useState<boolean>(false);
+
   // Loading & Sync state
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -380,12 +395,13 @@ function Page() {
 
       setIsAdmin(true);
 
-      const [inqRes, profRes, rolesRes, projRes, smartRes, engRequests] = await Promise.all([
+      const [inqRes, profRes, rolesRes, projRes, smartRes, indRes, engRequests] = await Promise.all([
         supabase.from("inquiries").select("*").order("created_at", { ascending: false }),
         supabase.from("profiles").select("id, full_name, email, phone, company, created_at").order("created_at", { ascending: false }),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("portfolio_projects").select("*").order("order_index", { ascending: true }),
         supabase.from("smart_products").select("*").order("order_index", { ascending: true }),
+        supabase.from("industrial_products" as any).select("*").order("order_index", { ascending: true }),
         fetchAllAdminRequests(),
       ]);
 
@@ -477,6 +493,18 @@ function Page() {
         setSmartProductsList(smartRes.data.map(mapDbRowToSmartProduct));
       } else {
         setSmartProductsList(initialSmartProducts);
+      }
+
+      if (indRes?.error) {
+        setIndustrialDbConnected(false);
+        setIndustrialProductsList(loadLocalIndustrialProducts() ?? initialIndustrialProducts);
+      } else {
+        setIndustrialDbConnected(true);
+        if (indRes?.data && indRes.data.length > 0) {
+          setIndustrialProductsList(indRes.data.map(mapDbRowToIndustrialProduct));
+        } else {
+          setIndustrialProductsList(loadLocalIndustrialProducts() ?? initialIndustrialProducts);
+        }
       }
 
       if (rolesRes.data) {
@@ -594,6 +622,28 @@ function Page() {
       )
       .subscribe();
 
+    const indChannel = supabase
+      .channel("admin-industrial-products-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "industrial_products" },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const newP = mapDbRowToIndustrialProduct(payload.new);
+            setIndustrialProductsList((prev) => [newP, ...prev.filter((p) => p.id !== newP.id)]);
+          } else if (payload.eventType === "UPDATE") {
+            const updP = mapDbRowToIndustrialProduct(payload.new);
+            setIndustrialProductsList((prev) => prev.map((p) => (p.id === updP.id ? { ...p, ...updP } : p)));
+          } else if (payload.eventType === "DELETE") {
+            const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
+            if (oldId) {
+              setIndustrialProductsList((prev) => prev.filter((p) => p.id !== oldId));
+            }
+          }
+        }
+      )
+      .subscribe();
+
     const engChannel = supabase
       .channel("admin-project-requests-live")
       .on(
@@ -611,6 +661,7 @@ function Page() {
       supabase.removeChannel(profChannel);
       supabase.removeChannel(projChannel);
       supabase.removeChannel(smartChannel);
+      supabase.removeChannel(indChannel);
       supabase.removeChannel(engChannel);
     };
   }, [fetchData, lang]);
@@ -1892,10 +1943,33 @@ function Page() {
               <ShoppingBag className="size-4" />
               {t("smartStoreTab")} ({smartProductsList.length})
             </Button>
+
+            {/* TAB 6: INDUSTRIAL PRODUCTS & OFFERS */}
+            <Button
+              variant={tab === "industrial-store" ? "hero" : "outline"}
+              size="sm"
+              onClick={() => setTab("industrial-store")}
+              className="rounded-xl flex items-center gap-1.5"
+            >
+              <Factory className="size-4" />
+              {t("industrialStoreTab")} ({industrialProductsList.length})
+            </Button>
           </div>
 
           {/* Right Action: CSV/Excel Exports or Add Project */}
           <div className="flex items-center gap-2">
+            {tab === "industrial-store" && (
+              <Button
+                variant="gold"
+                size="sm"
+                onClick={() => setIsCreatingIndustrialProduct(true)}
+                className="rounded-xl flex items-center gap-2 shadow-glow w-full sm:w-auto"
+              >
+                <Plus className="size-4" />
+                {t("addIndustrialProduct")}
+              </Button>
+            )}
+
             {tab === "smart-store" && (
               <Button
                 variant="gold"
@@ -4025,6 +4099,19 @@ function Page() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            TAB 6: INDUSTRIAL PRODUCTS & OFFERS MANAGEMENT
+        ═══════════════════════════════════════════════════════════════════ */}
+        {tab === "industrial-store" && (
+          <IndustrialStoreTab
+            products={industrialProductsList}
+            setProducts={setIndustrialProductsList}
+            dbConnected={industrialDbConnected}
+            createModalOpen={isCreatingIndustrialProduct}
+            setCreateModalOpen={setIsCreatingIndustrialProduct}
+          />
         )}
       </Section>
 

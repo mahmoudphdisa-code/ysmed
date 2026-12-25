@@ -104,6 +104,23 @@ export function ProductsCartDrawer({ isOpen, onClose }: ProductsCartDrawerProps)
         console.error("Industrial cart order error:", error);
       }
 
+      // Best-effort atomic stock decrement in Supabase
+      try {
+        const orderItemsPayload = items.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+        }));
+        const { error: rpcErr } = await supabase.rpc(
+          "decrement_industrial_product_stock" as any,
+          { order_items: orderItemsPayload }
+        );
+        if (rpcErr) {
+          console.warn("Industrial stock auto-decrement warning:", rpcErr.message);
+        }
+      } catch (stockErr) {
+        console.warn("Could not decrement industrial stock:", stockErr);
+      }
+
       const ref = `YSM-PO-${Date.now().toString().slice(-6)}`;
       setOrderSuccess(ref);
       clearCart();

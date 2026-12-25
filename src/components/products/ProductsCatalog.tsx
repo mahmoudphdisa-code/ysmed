@@ -6,10 +6,8 @@ import {
   Boxes,
   Tag,
 } from "lucide-react";
-import {
-  industrialProducts,
-  type IndustrialProduct,
-} from "@/data/industrialProductsData";
+import { type IndustrialProduct } from "@/data/industrialProductsData";
+import { useIndustrialProducts } from "@/hooks/useIndustrialProducts";
 import { ProductCard } from "./ProductCard";
 import { ProductsCategoryNav } from "./ProductsCategoryNav";
 import { ProductDetailsModal } from "./ProductDetailsModal";
@@ -21,6 +19,7 @@ interface ProductsCatalogProps {
 
 export function ProductsCatalog({ onRequestQuote }: ProductsCatalogProps) {
   const { lang } = useI18n();
+  const { products: industrialProducts } = useIndustrialProducts();
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -39,7 +38,7 @@ export function ProductsCatalog({ onRequestQuote }: ProductsCatalogProps) {
       counts[p.category] = (counts[p.category] || 0) + 1;
     });
     return counts;
-  }, []);
+  }, [industrialProducts]);
 
   const filteredProducts = useMemo(() => {
     return industrialProducts
@@ -82,7 +81,7 @@ export function ProductsCatalog({ onRequestQuote }: ProductsCatalogProps) {
         }
         return (b.isPopular ? 1 : 0) - (a.isPopular ? 1 : 0);
       });
-  }, [selectedCategory, selectedVoltage, selectedGrade, dealsOnly, search, sortBy]);
+  }, [industrialProducts, selectedCategory, selectedVoltage, selectedGrade, dealsOnly, search, sortBy]);
 
   const hasActiveFilters =
     selectedCategory !== "all" ||
