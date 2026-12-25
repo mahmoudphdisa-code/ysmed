@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
@@ -9,6 +9,11 @@ export function NativeAppBridge() {
   const router = useRouter();
   const { theme } = useTheme();
   const { lang } = useI18n();
+
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
+  const wasConnectedRef = useRef<boolean | null>(null);
 
   // 1. Register PWA Service Worker on web (skipped inside native Capacitor WebView)
   useEffect(() => {
@@ -45,7 +50,7 @@ export function NativeAppBridge() {
     })();
   }, [theme]);
 
-  // 3. Configure native Android SplashScreen, hardware back button, and network listener
+  // 3. Configure native Android SplashScreen, hardware back button, and network listener once
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -82,16 +87,29 @@ export function NativeAppBridge() {
 
       try {
         const { Network } = await import("@capacitor/network");
+
+        // Seed initial connection status so startup / network-type changes
+        // (e.g. Wi-Fi <-> 4G) never spam "Back online"
+        const initialStatus = await Network.getStatus();
+        wasConnectedRef.current = initialStatus.connected;
+
         const handle = await Network.addListener("networkStatusChange", (status) => {
+          const prev = wasConnectedRef.current;
+          wasConnectedRef.current = status.connected;
+
+          // Ignore initial emit or duplicate connected/disconnected events
+          if (prev === null || prev === status.connected) return;
+
+          const isAr = langRef.current === "ar";
           if (!status.connected) {
             toast.error(
-              lang === "ar"
-                ? "انقطع الاتصال بالإنترنت"
-                : "You are offline. Check your connection."
+              isAr ? "انقطع الاتصال بالإنترنت" : "You are offline. Check your connection.",
+              { id: "ysmed-network-status" }
             );
           } else {
             toast.success(
-              lang === "ar" ? "تمت استعادة الاتصال بالإنترنت" : "Back online"
+              isAr ? "تمت استعادة الاتصال بالإنترنت" : "Back online",
+              { id: "ysmed-network-status", duration: 2500 }
             );
           }
         });
@@ -110,7 +128,7 @@ export function NativeAppBridge() {
       removeBack?.();
       removeNet?.();
     };
-  }, [router, lang]);
+  }, [router]);
 
   return null;
 }
