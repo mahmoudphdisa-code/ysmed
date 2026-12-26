@@ -70,6 +70,8 @@ export interface SmartPackage {
   discountPercentage?: number | undefined;
   isPopular?: boolean | undefined;
   isRecommended?: boolean | undefined;
+  isHidden?: boolean | undefined;
+  orderIndex?: number | undefined;
   idealFor: L;
   image: string;
 }

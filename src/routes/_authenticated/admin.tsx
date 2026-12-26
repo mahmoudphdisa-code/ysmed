@@ -72,8 +72,21 @@ import {
 } from "@/hooks/useIndustrialProducts";
 import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
 import { HeroAdsTab } from "@/components/admin/HeroAdsTab";
+import { BundlesPackagesTab } from "@/components/admin/BundlesPackagesTab";
 import { initialHeroAds, type HeroAdSlide } from "@/data/heroAdsData";
 import { loadLocalHeroAds, mapDbRowToHeroAd, sortHeroAds } from "@/hooks/useHeroAds";
+import { smartPackages as initialSmartPackages, type SmartPackage } from "@/data/smartHomesData";
+import { industrialBundles as initialIndustrialBundles, type IndustrialBundle } from "@/data/industrialProductsData";
+import {
+  loadLocalSmartPackages,
+  mapDbRowToSmartPackage,
+  sortSmartPackages,
+} from "@/hooks/useSmartPackages";
+import {
+  loadLocalIndustrialBundles,
+  mapDbRowToIndustrialBundle,
+  sortIndustrialBundles,
+} from "@/hooks/useIndustrialBundles";
 import { MultiImageManager } from "@/components/admin/MultiImageManager";
 import { PriceDiscountFields } from "@/components/admin/PriceDiscountFields";
 import {
@@ -214,11 +227,11 @@ function Page() {
   const [customers, setCustomers] = useState<Profile[]>([]);
   const [rolesMap, setRolesMap] = useState<Record<string, string>>({});
   
-  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store | hero-ads
-  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "hero-ads">(() => {
+  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store | bundles | hero-ads
+  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "bundles" | "hero-ads">(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search).get("tab");
-      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store" || p === "hero-ads") {
+      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store" || p === "bundles" || p === "hero-ads") {
         return p;
       }
     }
@@ -236,7 +249,7 @@ function Page() {
     return "all";
   });
 
-  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "hero-ads") => {
+  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "bundles" | "hero-ads") => {
     setTabState(newTab);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -374,6 +387,17 @@ function Page() {
   const [heroAdsDbConnected, setHeroAdsDbConnected] = useState<boolean>(false);
   const [isCreatingHeroAd, setIsCreatingHeroAd] = useState<boolean>(false);
 
+  // Bundles & Packages State (Smart Homes + Industrial)
+  const [smartPackagesList, setSmartPackagesList] = useState<SmartPackage[]>(
+    () => sortSmartPackages(loadLocalSmartPackages() ?? initialSmartPackages.map((p, i) => ({ ...p, orderIndex: p.orderIndex ?? i })))
+  );
+  const [smartPackagesDbConnected, setSmartPackagesDbConnected] = useState<boolean>(false);
+  const [industrialBundlesList, setIndustrialBundlesList] = useState<IndustrialBundle[]>(
+    () => sortIndustrialBundles(loadLocalIndustrialBundles() ?? initialIndustrialBundles.map((b, i) => ({ ...b, orderIndex: b.orderIndex ?? i })))
+  );
+  const [industrialBundlesDbConnected, setIndustrialBundlesDbConnected] = useState<boolean>(false);
+  const [isCreatingBundle, setIsCreatingBundle] = useState<boolean>(false);
+
   // Loading & Sync state
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -413,7 +437,7 @@ function Page() {
 
       setIsAdmin(true);
 
-      const [inqRes, profRes, rolesRes, projRes, smartRes, indRes, heroAdsRes, engRequests] = await Promise.all([
+      const [inqRes, profRes, rolesRes, projRes, smartRes, indRes, heroAdsRes, smartPkgRes, indBndRes, engRequests] = await Promise.all([
         supabase.from("inquiries").select("*").order("created_at", { ascending: false }),
         supabase.from("profiles").select("id, full_name, email, phone, company, created_at").order("created_at", { ascending: false }),
         supabase.from("user_roles").select("user_id, role"),
@@ -421,6 +445,8 @@ function Page() {
         supabase.from("smart_products").select("*").order("order_index", { ascending: true }),
         supabase.from("industrial_products" as any).select("*").order("order_index", { ascending: true }),
         supabase.from("hero_ads" as any).select("*").order("order_index", { ascending: true }),
+        supabase.from("smart_packages" as any).select("*").order("order_index", { ascending: true }),
+        supabase.from("industrial_bundles" as any).select("*").order("order_index", { ascending: true }),
         fetchAllAdminRequests(),
       ]);
 
@@ -542,6 +568,34 @@ function Page() {
           setHeroAdsList(sortHeroAds(mappedAds));
         } else {
           setHeroAdsList(sortHeroAds(loadLocalHeroAds() ?? initialHeroAds));
+        }
+      }
+
+      if (smartPkgRes?.error) {
+        setSmartPackagesDbConnected(false);
+        const localPkg = loadLocalSmartPackages();
+        if (localPkg) setSmartPackagesList(sortSmartPackages(localPkg));
+      } else {
+        setSmartPackagesDbConnected(true);
+        if (smartPkgRes?.data && smartPkgRes.data.length > 0) {
+          setSmartPackagesList(sortSmartPackages(smartPkgRes.data.map((r: any, i: number) => mapDbRowToSmartPackage(r, i))));
+        } else {
+          const localPkg = loadLocalSmartPackages();
+          if (localPkg) setSmartPackagesList(sortSmartPackages(localPkg));
+        }
+      }
+
+      if (indBndRes?.error) {
+        setIndustrialBundlesDbConnected(false);
+        const localBnd = loadLocalIndustrialBundles();
+        if (localBnd) setIndustrialBundlesList(sortIndustrialBundles(localBnd));
+      } else {
+        setIndustrialBundlesDbConnected(true);
+        if (indBndRes?.data && indBndRes.data.length > 0) {
+          setIndustrialBundlesList(sortIndustrialBundles(indBndRes.data.map((r: any, i: number) => mapDbRowToIndustrialBundle(r, i))));
+        } else {
+          const localBnd = loadLocalIndustrialBundles();
+          if (localBnd) setIndustrialBundlesList(sortIndustrialBundles(localBnd));
         }
       }
 
@@ -730,6 +784,48 @@ function Page() {
       console.warn("Admin hero ads realtime subscribe warning:", e);
     }
 
+    let smartPkgChannel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      smartPkgChannel = supabase
+        .channel(`admin-smart-packages-live-${Date.now()}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "smart_packages" }, (payload) => {
+          if (payload.eventType === "INSERT") {
+            const created = mapDbRowToSmartPackage(payload.new);
+            setSmartPackagesList((prev) => sortSmartPackages([created, ...prev.filter((p) => p.id !== created.id)]));
+          } else if (payload.eventType === "UPDATE") {
+            const updated = mapDbRowToSmartPackage(payload.new);
+            setSmartPackagesList((prev) => sortSmartPackages(prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p))));
+          } else if (payload.eventType === "DELETE") {
+            const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
+            if (oldId) setSmartPackagesList((prev) => prev.filter((p) => p.id !== oldId));
+          }
+        })
+        .subscribe();
+    } catch (e) {
+      console.warn("Admin smart packages realtime subscribe warning:", e);
+    }
+
+    let indBndChannel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      indBndChannel = supabase
+        .channel(`admin-industrial-bundles-live-${Date.now()}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "industrial_bundles" }, (payload) => {
+          if (payload.eventType === "INSERT") {
+            const created = mapDbRowToIndustrialBundle(payload.new);
+            setIndustrialBundlesList((prev) => sortIndustrialBundles([created, ...prev.filter((b) => b.id !== created.id)]));
+          } else if (payload.eventType === "UPDATE") {
+            const updated = mapDbRowToIndustrialBundle(payload.new);
+            setIndustrialBundlesList((prev) => sortIndustrialBundles(prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b))));
+          } else if (payload.eventType === "DELETE") {
+            const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
+            if (oldId) setIndustrialBundlesList((prev) => prev.filter((b) => b.id !== oldId));
+          }
+        })
+        .subscribe();
+    } catch (e) {
+      console.warn("Admin industrial bundles realtime subscribe warning:", e);
+    }
+
     const engChannel = supabase
       .channel("admin-project-requests-live")
       .on(
@@ -749,6 +845,8 @@ function Page() {
       supabase.removeChannel(smartChannel);
       if (indChannel) supabase.removeChannel(indChannel);
       if (heroAdsChannel) supabase.removeChannel(heroAdsChannel);
+      if (smartPkgChannel) supabase.removeChannel(smartPkgChannel);
+      if (indBndChannel) supabase.removeChannel(indBndChannel);
       supabase.removeChannel(engChannel);
     };
   }, [fetchData, lang]);
@@ -2120,7 +2218,18 @@ function Page() {
               {t("industrialStoreTab")} ({industrialProductsList.length})
             </Button>
 
-            {/* TAB 7: HERO AD STUDIO */}
+            {/* TAB 7: BUNDLES & PACKAGES */}
+            <Button
+              variant={tab === "bundles" ? "hero" : "outline"}
+              size="sm"
+              onClick={() => setTab("bundles")}
+              className="rounded-xl flex items-center gap-1.5"
+            >
+              <Package className="size-4" />
+              {t("bundlesTab")} ({smartPackagesList.length + industrialBundlesList.length})
+            </Button>
+
+            {/* TAB 8: HERO AD STUDIO */}
             <Button
               variant={tab === "hero-ads" ? "hero" : "outline"}
               size="sm"
@@ -2134,6 +2243,17 @@ function Page() {
 
           {/* Right Action: CSV/Excel Exports or Add Project */}
           <div className="flex items-center gap-2">
+            {tab === "bundles" && (
+              <Button
+                variant="gold"
+                size="sm"
+                onClick={() => setIsCreatingBundle(true)}
+                className="rounded-xl flex items-center gap-2 shadow-glow w-full sm:w-auto"
+              >
+                <Plus className="size-4" />
+                {t("addBundle")}
+              </Button>
+            )}
             {tab === "hero-ads" && (
               <Button
                 variant="gold"
@@ -4382,7 +4502,23 @@ function Page() {
         )}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            TAB 7: HOMEPAGE HERO ADVERTISING STUDIO
+            TAB 7: BUNDLES & PACKAGES (Smart Homes + Industrial)
+        ═══════════════════════════════════════════════════════════════════ */}
+        {tab === "bundles" && (
+          <BundlesPackagesTab
+            smartPackages={smartPackagesList}
+            setSmartPackages={setSmartPackagesList}
+            smartPackagesDbConnected={smartPackagesDbConnected}
+            industrialBundles={industrialBundlesList}
+            setIndustrialBundles={setIndustrialBundlesList}
+            industrialBundlesDbConnected={industrialBundlesDbConnected}
+            createModalOpen={isCreatingBundle}
+            setCreateModalOpen={setIsCreatingBundle}
+          />
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            TAB 8: HOMEPAGE HERO ADVERTISING STUDIO
         ═══════════════════════════════════════════════════════════════════ */}
         {tab === "hero-ads" && (
           <HeroAdsTab

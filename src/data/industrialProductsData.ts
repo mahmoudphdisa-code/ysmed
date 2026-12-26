@@ -83,6 +83,8 @@ export interface IndustrialBundle {
   commissioningPriceEGP: number;
   discountPercentage?: number | undefined;
   isRecommended?: boolean | undefined;
+  isHidden?: boolean | undefined;
+  orderIndex?: number | undefined;
   idealFor: L;
   image: string;
 }

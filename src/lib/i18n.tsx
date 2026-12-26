@@ -221,6 +221,8 @@ const dict = {
   heroAdsTab: { en: "Hero Ad Studio", ar: "استوديو إعلانات الرئيسية" },
   addHeroAd: { en: "Add Ad Slide", ar: "إضافة إعلان" },
   editHeroAd: { en: "Edit Ad Slide", ar: "تعديل الإعلان" },
+  bundlesTab: { en: "Bundles & Packages", ar: "الباقات والعروض المجمّعة" },
+  addBundle: { en: "Add Bundle / Package", ar: "إضافة باقة" },
   priceEgp: { en: "Price (EGP)", ar: "السعر (ج.م)" },
   originalPriceEgp: { en: "Original Price (Before Discount)", ar: "السعر الأصلي (قبل الخصم)" },
   stockStatus: { en: "Stock Status", ar: "حالة التوفر بالمخزن" },

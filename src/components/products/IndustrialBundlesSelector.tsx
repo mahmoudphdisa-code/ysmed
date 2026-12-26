@@ -9,7 +9,8 @@ import {
   Factory,
   ShieldCheck,
 } from "lucide-react";
-import { industrialBundles, type IndustrialBundle } from "@/data/industrialProductsData";
+import type { IndustrialBundle } from "@/data/industrialProductsData";
+import { useIndustrialBundles } from "@/hooks/useIndustrialBundles";
 import { IndustrialBundleCard } from "./IndustrialBundleCard";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -33,6 +34,7 @@ export function IndustrialBundlesSelector({
 }: IndustrialBundlesSelectorProps) {
   const { lang, tl } = useI18n();
   const { addToCart } = useIndustrialCart();
+  const { bundles: industrialBundles } = useIndustrialBundles();
 
   const [activeSegment, setActiveSegment] = useState<"all" | "workshop" | "factory" | "energy">(
     "all"
@@ -42,6 +44,8 @@ export function IndustrialBundlesSelector({
   const filtered = industrialBundles.filter(
     (b) => activeSegment === "all" || b.segment === activeSegment
   );
+
+  if (industrialBundles.length === 0) return null;
 
   return (
     <section id="bundles" className="py-16 scroll-mt-20 border-b border-border/40">

@@ -10,7 +10,8 @@ import {
   Building,
   ShieldCheck,
 } from "lucide-react";
-import { smartPackages, type SmartPackage } from "@/data/smartHomesData";
+import type { SmartPackage } from "@/data/smartHomesData";
+import { useSmartPackages } from "@/hooks/useSmartPackages";
 import { SmartPackageCard } from "./SmartPackageCard";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -34,6 +35,7 @@ export function SmartPackageSelector({
 }: SmartPackageSelectorProps) {
   const { lang, tl } = useI18n();
   const { addToCart } = useSmartCart();
+  const { packages: smartPackages } = useSmartPackages();
 
   const [activeFilter, setActiveFilter] = useState<"all" | "small" | "medium" | "large">("all");
   const [selectedDetailsPkg, setSelectedDetailsPkg] = useState<SmartPackage | null>(null);
@@ -44,6 +46,8 @@ export function SmartPackageSelector({
     if (activeFilter === "large") return p.roomsCount >= 5;
     return true;
   });
+
+  if (smartPackages.length === 0) return null;
 
   return (
     <section id="packages" className="py-16 scroll-mt-20 border-b border-border/40">
@@ -70,7 +74,7 @@ export function SmartPackageSelector({
           {/* Size Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
             {[
-              { id: "all", label: lang === "ar" ? "جميع الباقات (7)" : "All Packages (7)" },
+              { id: "all", label: lang === "ar" ? `جميع الباقات (${smartPackages.length})` : `All Packages (${smartPackages.length})` },
               { id: "small", label: lang === "ar" ? "استوديو وغرفة واحدة (1-2)" : "Studio & 1-Bed (1-2 Rooms)" },
               { id: "medium", label: lang === "ar" ? "شقق عائلية (3-4 غرف)" : "Family Flats (3-4 Rooms)" },
               { id: "large", label: lang === "ar" ? "شقق كبرى وفيلات (5+)" : "Large Estates & Villas (5+)" },
