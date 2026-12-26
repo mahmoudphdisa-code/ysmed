@@ -87,6 +87,7 @@ export function HeroAdStudio({ slides, className = "", compact = false }: HeroAd
   const [frameIndex, setFrameIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
 
   const safeSlides = useMemo(() => slides.filter((s) => !s.isHidden), [slides]);
 
@@ -142,6 +143,21 @@ export function HeroAdStudio({ slides, className = "", compact = false }: HeroAd
 
   const accent = ACCENT_STYLES[currentSlide.accentColor] ?? ACCENT_STYLES.cyan;
   const activeImage = slideImages[frameIndex % slideImages.length] ?? slideImages[0]!;
+  const rawRatio = imageRatios[activeImage];
+  // Clamp aspect ratio so the studio hugs every image naturally without overflowing the hero
+  const clampedAspectRatio = rawRatio
+    ? Math.max(compact ? 1 : 0.85, Math.min(2.2, rawRatio))
+    : 16 / 10;
+
+  const handleImageLoad = (src: string, e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const ratio = img.naturalWidth / img.naturalHeight;
+      setImageRatios((prev) =>
+        prev[src] && Math.abs(prev[src] - ratio) < 0.01 ? prev : { ...prev, [src]: ratio }
+      );
+    }
+  };
   const isExternal = /^https?:\/\//i.test(currentSlide.ctaUrl);
   const badgeText = tl(currentSlide.badge);
   const highlightText = tl(currentSlide.highlight);
@@ -220,13 +236,14 @@ export function HeroAdStudio({ slides, className = "", compact = false }: HeroAd
           </div>
         </div>
 
-        {/* Animated Visual Image Studio Stage */}
+        {/* Animated Visual Image Studio Stage (auto-fits each image's real aspect ratio) */}
         <div
-          className={`relative w-full overflow-hidden bg-slate-950 ${
-            compact ? "h-48 sm:h-52" : "h-64 sm:h-80 lg:h-[355px]"
+          className={`relative w-full overflow-hidden bg-slate-950 transition-[aspect-ratio] duration-500 ease-out ${
+            compact ? "max-h-60" : "max-h-[420px] sm:max-h-[460px] lg:max-h-[520px]"
           }`}
+          style={{ aspectRatio: clampedAspectRatio }}
         >
-          {/* Render active image layer with smooth animated entrance */}
+          {/* Render active image layer: blurred ambient fill + full uncropped foreground */}
           {slideImages.map((src, i) => {
             const isCurrent = i === frameIndex % slideImages.length;
             return (
@@ -236,11 +253,20 @@ export function HeroAdStudio({ slides, className = "", compact = false }: HeroAd
                   isCurrent ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
                 }`}
               >
+                {/* Soft blurred ambient background fills any clamped margin cleanly */}
+                <img
+                  src={src}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl opacity-45 pointer-events-none"
+                />
+                {/* Crisp uncropped image fitted completely inside the studio */}
                 <img
                   src={src}
                   alt={tl(currentSlide.title)}
                   loading="eager"
-                  className={`h-full w-full object-cover ${
+                  onLoad={(e) => handleImageLoad(src, e)}
+                  className={`relative z-10 h-full w-full object-contain ${
                     isCurrent && !effectivelyPaused ? getAnimationClass(currentSlide.animationStyle) : ""
                   }`}
                   style={
