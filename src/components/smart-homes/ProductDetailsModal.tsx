@@ -56,8 +56,15 @@ export function ProductDetailsModal({
 
   if (!product) return null;
 
-  // Active price calculation
+  // Active price calculation (honors admin product-level discount too)
   const activePriceInfo = (() => {
+    const productDiscountPct =
+      product.originalPriceEGP && product.originalPriceEGP > product.basePriceEGP
+        ? Math.round(
+            ((product.originalPriceEGP - product.basePriceEGP) / product.originalPriceEGP) * 100
+          )
+        : null;
+
     if (product.variants && product.variants.length > 0) {
       const match =
         product.variants.find(
@@ -70,29 +77,37 @@ export function ProductDetailsModal({
         product.variants[0];
 
       if (match) {
-        const discountPct = match.originalPriceEGP
-          ? Math.round(
-              ((match.originalPriceEGP - match.priceEGP) / match.originalPriceEGP) * 100
-            )
-          : null;
+        if (match.originalPriceEGP && match.originalPriceEGP > match.priceEGP) {
+          const discountPct = Math.round(
+            ((match.originalPriceEGP - match.priceEGP) / match.originalPriceEGP) * 100
+          );
+          return {
+            priceEGP: match.priceEGP,
+            originalPriceEGP: match.originalPriceEGP,
+            discountPct: discountPct > 0 ? discountPct : null,
+          };
+        }
+
+        if (productDiscountPct && productDiscountPct > 0 && product.originalPriceEGP) {
+          return {
+            priceEGP: product.basePriceEGP,
+            originalPriceEGP: product.originalPriceEGP,
+            discountPct: productDiscountPct,
+          };
+        }
+
         return {
           priceEGP: match.priceEGP,
           originalPriceEGP: match.originalPriceEGP,
-          discountPct,
+          discountPct: null,
         };
       }
     }
 
-    const discountPct = product.originalPriceEGP
-      ? Math.round(
-          ((product.originalPriceEGP - product.basePriceEGP) / product.originalPriceEGP) * 100
-        )
-      : null;
-
     return {
       priceEGP: product.basePriceEGP,
       originalPriceEGP: product.originalPriceEGP,
-      discountPct,
+      discountPct: productDiscountPct && productDiscountPct > 0 ? productDiscountPct : null,
     };
   })();
 
@@ -174,7 +189,7 @@ export function ProductDetailsModal({
 
               {activePriceInfo.discountPct && activePriceInfo.discountPct > 0 && (
                 <span className="absolute top-3 start-3 rounded-full bg-gold px-3 py-0.5 text-xs font-black text-slate-950 shadow-gold">
-                  {activePriceInfo.discountPct}% {lang === "ar" ? "خصم خاص" : "OFF"}
+                  -{activePriceInfo.discountPct}% {lang === "ar" ? "خصم خاص" : "OFF"}
                 </span>
               )}
 
@@ -261,19 +276,37 @@ export function ProductDetailsModal({
             </div>
 
             {/* Price Banner */}
-            <div className="flex items-baseline gap-3 rounded-2xl bg-surface/80 p-4 border border-border/60">
-              <span className="text-2xl sm:text-3xl font-black text-foreground">
-                {activePriceInfo.priceEGP.toLocaleString()}
-              </span>
-              <span className="text-sm font-bold text-primary">
-                {lang === "ar" ? "جنيه مصري" : "EGP"}
-              </span>
-
-              {activePriceInfo.originalPriceEGP && (
-                <span className="text-sm text-muted-foreground line-through ms-2">
-                  {activePriceInfo.originalPriceEGP.toLocaleString()} EGP
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface/80 p-4 border border-border/60">
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <span className="text-2xl sm:text-3xl font-black text-foreground">
+                  {activePriceInfo.priceEGP.toLocaleString()}
                 </span>
-              )}
+                <span className="text-sm font-bold text-primary">
+                  {lang === "ar" ? "جنيه مصري" : "EGP"}
+                </span>
+
+                {activePriceInfo.originalPriceEGP &&
+                  activePriceInfo.originalPriceEGP > activePriceInfo.priceEGP && (
+                    <span className="text-sm text-muted-foreground line-through ms-1">
+                      {activePriceInfo.originalPriceEGP.toLocaleString()} {lang === "ar" ? "ج.م" : "EGP"}
+                    </span>
+                  )}
+              </div>
+
+              {activePriceInfo.discountPct &&
+                activePriceInfo.discountPct > 0 &&
+                activePriceInfo.originalPriceEGP && (
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-lg bg-gold px-2.5 py-1 text-xs font-black text-slate-950 shadow-gold">
+                      -{activePriceInfo.discountPct}%
+                    </span>
+                    <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-xs font-bold text-emerald-400">
+                      {lang === "ar"
+                        ? `وفر ${(activePriceInfo.originalPriceEGP - activePriceInfo.priceEGP).toLocaleString()} ج.م`
+                        : `Save ${(activePriceInfo.originalPriceEGP - activePriceInfo.priceEGP).toLocaleString()} EGP`}
+                    </span>
+                  </div>
+                )}
             </div>
 
             {/* Description */}

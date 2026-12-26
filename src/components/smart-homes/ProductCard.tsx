@@ -38,39 +38,65 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
     product.availableColors?.[0] || "Black"
   );
 
-  // Compute active price and discount
+  // Compute active price and discount (honors admin product-level discount too)
   const activePriceInfo = useMemo(() => {
+    const productDiscountPct =
+      product.originalPriceEGP && product.originalPriceEGP > product.basePriceEGP
+        ? Math.round(
+            ((product.originalPriceEGP - product.basePriceEGP) / product.originalPriceEGP) * 100
+          )
+        : null;
+
     if (product.variants && product.variants.length > 0) {
-      const match = product.variants.find(
-        (v) =>
-          (!v.gangCount || v.gangCount === selectedGang) &&
-          v.color === selectedColor &&
-          v.protocol === selectedProtocol
-      ) || product.variants.find(
-        (v) => (!v.gangCount || v.gangCount === selectedGang)
-      ) || product.variants[0];
+      const match =
+        product.variants.find(
+          (v) =>
+            (!v.gangCount || v.gangCount === selectedGang) &&
+            v.color === selectedColor &&
+            v.protocol === selectedProtocol
+        ) ||
+        product.variants.find((v) => !v.gangCount || v.gangCount === selectedGang) ||
+        product.variants[0];
 
       if (match) {
-        const discountPct = match.originalPriceEGP
-          ? Math.round(((match.originalPriceEGP - match.priceEGP) / match.originalPriceEGP) * 100)
-          : null;
+        const variantHasDiscount = Boolean(
+          match.originalPriceEGP && match.originalPriceEGP > match.priceEGP
+        );
+        if (variantHasDiscount && match.originalPriceEGP) {
+          const discountPct = Math.round(
+            ((match.originalPriceEGP - match.priceEGP) / match.originalPriceEGP) * 100
+          );
+          return {
+            priceEGP: match.priceEGP,
+            originalPriceEGP: match.originalPriceEGP,
+            discountPct: discountPct > 0 ? discountPct : null,
+            variant: match,
+          };
+        }
+
+        // If admin applied a product-level discount in Dashboard, reflect it on the card
+        if (productDiscountPct && productDiscountPct > 0 && product.originalPriceEGP) {
+          return {
+            priceEGP: product.basePriceEGP,
+            originalPriceEGP: product.originalPriceEGP,
+            discountPct: productDiscountPct,
+            variant: match,
+          };
+        }
+
         return {
           priceEGP: match.priceEGP,
           originalPriceEGP: match.originalPriceEGP,
-          discountPct,
+          discountPct: null,
           variant: match,
         };
       }
     }
 
-    const discountPct = product.originalPriceEGP
-      ? Math.round(((product.originalPriceEGP - product.basePriceEGP) / product.originalPriceEGP) * 100)
-      : null;
-
     return {
       priceEGP: product.basePriceEGP,
       originalPriceEGP: product.originalPriceEGP,
-      discountPct,
+      discountPct: productDiscountPct && productDiscountPct > 0 ? productDiscountPct : null,
       variant: undefined,
     };
   }, [product, selectedGang, selectedColor, selectedProtocol]);
@@ -150,20 +176,23 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </div>
         )}
 
-        {/* Low Stock Warning Badge */}
-        {!isOutOfStock && isLowStock && (
-          <span className="absolute top-2.5 start-2.5 rounded-full bg-amber-500 text-slate-950 px-2.5 py-0.5 text-[10px] font-extrabold shadow-sm flex items-center gap-1.5 animate-pulse">
-            <span className="size-1.5 rounded-full bg-slate-950" />
-            {lang === "ar" ? `متبقي ${product.stockQuantity} فقط!` : `Only ${product.stockQuantity} left!`}
-          </span>
-        )}
-
-        {/* Dynamic Discount Badge (if not low stock to prevent overlapping) */}
-        {!isLowStock && !isOutOfStock && activePriceInfo.discountPct && activePriceInfo.discountPct > 0 && (
-          <span className="absolute top-2.5 start-2.5 rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-extrabold text-slate-950 shadow-gold">
-            {activePriceInfo.discountPct}% {lang === "ar" ? "خصم" : "OFF"}
-          </span>
-        )}
+        {/* Stacked Top-Start Badges: Discount % + Low Stock */}
+        {!isOutOfStock &&
+          ((activePriceInfo.discountPct && activePriceInfo.discountPct > 0) || isLowStock) && (
+            <div className="absolute top-2.5 start-2.5 z-10 flex flex-col items-start gap-1.5">
+              {activePriceInfo.discountPct && activePriceInfo.discountPct > 0 && (
+                <span className="rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-black text-slate-950 shadow-gold">
+                  -{activePriceInfo.discountPct}% {lang === "ar" ? "خصم" : "OFF"}
+                </span>
+              )}
+              {isLowStock && (
+                <span className="rounded-full bg-amber-500 text-slate-950 px-2.5 py-0.5 text-[10px] font-extrabold shadow-sm flex items-center gap-1.5 animate-pulse">
+                  <span className="size-1.5 rounded-full bg-slate-950" />
+                  {lang === "ar" ? `متبقي ${product.stockQuantity} فقط!` : `Only ${product.stockQuantity} left!`}
+                </span>
+              )}
+            </div>
+          )}
 
         {/* Protocol Badge */}
         <span className="absolute bottom-2.5 start-2.5 flex items-center gap-1 rounded-full bg-card/90 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-bold text-primary border border-primary/30">
@@ -273,20 +302,27 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
 
         {/* ─── Bottom Pricing & Add to Cart ─────────────────────────────────── */}
         <div className="mt-4 pt-3 border-t border-border/40">
-          <div className="flex items-baseline justify-between mb-3">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-baseline gap-1.5">
               <span className="text-base sm:text-lg font-black text-foreground">
                 {activePriceInfo.priceEGP.toLocaleString()}
-              </span>{" "}
+              </span>
               <span className="text-xs font-semibold text-primary">
                 {lang === "ar" ? "ج.م" : "EGP"}
               </span>
             </div>
 
-            {activePriceInfo.originalPriceEGP && (
-              <span className="text-xs text-muted-foreground line-through">
-                {activePriceInfo.originalPriceEGP.toLocaleString()} {lang === "ar" ? "ج.م" : "EGP"}
-              </span>
+            {activePriceInfo.originalPriceEGP && activePriceInfo.originalPriceEGP > activePriceInfo.priceEGP && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground line-through">
+                  {activePriceInfo.originalPriceEGP.toLocaleString()} {lang === "ar" ? "ج.م" : "EGP"}
+                </span>
+                {activePriceInfo.discountPct && activePriceInfo.discountPct > 0 && (
+                  <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-400">
+                    -{activePriceInfo.discountPct}%
+                  </span>
+                )}
+              </div>
             )}
           </div>
 
