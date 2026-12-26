@@ -15,12 +15,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 type LightingColor = "cyan" | "warm" | "gold" | "purple";
 type SceneMode = "morning" | "movie" | "away" | "welcome";
 
 export function SmartHero() {
   const { lang } = useI18n();
+  const { settings } = useSiteSettings();
+  const showRoomPreview = settings.showInteractiveRoomPreview;
 
   // Interactive Demonstration State
   const [lightsOn, setLightsOn] = useState(true);
@@ -87,9 +90,9 @@ export function SmartHero() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* ═══════════════════════════════════════════════════════════════════
-              LEFT: HEADLINE & ACTIONS (7 COLS)
+              LEFT: HEADLINE & ACTIONS
           ═══════════════════════════════════════════════════════════════════ */}
-          <div className="lg:col-span-7 space-y-6 text-start">
+          <div className={showRoomPreview ? "lg:col-span-7 space-y-6 text-start" : "lg:col-span-12 max-w-4xl mx-auto space-y-6 text-center flex flex-col items-center"}>
             {/* Tagline Badge */}
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-surface/80 px-4 py-1.5 backdrop-blur-md shadow-glow">
               <Sparkles className="size-4 text-gold animate-pulse" />
@@ -128,7 +131,7 @@ export function SmartHero() {
             </p>
 
             {/* 3 Prominent Hero Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className={`flex flex-wrap items-center gap-3 pt-2 ${showRoomPreview ? "" : "justify-center"}`}>
               <Button
                 asChild
                 variant="hero"
@@ -198,6 +201,7 @@ export function SmartHero() {
           {/* ═══════════════════════════════════════════════════════════════════
               RIGHT: INTERACTIVE SMART ROOM DEMO CONSOLE (5 COLS)
           ═══════════════════════════════════════════════════════════════════ */}
+          {showRoomPreview && (
           <div className="lg:col-span-5">
             <div className="glass relative rounded-3xl p-6 border border-border/80 shadow-2xl backdrop-blur-xl glow-border">
               {/* Header with Interactive Demo Disclaimer */}
@@ -397,6 +401,7 @@ export function SmartHero() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     </section>

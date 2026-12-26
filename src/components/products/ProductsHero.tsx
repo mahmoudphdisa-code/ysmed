@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import industryImg from "@/assets/industry.jpg";
 
 type LoadKey = "compressor" | "pump" | "welder" | "conveyor";
@@ -58,6 +59,8 @@ const LOAD_DEFS: Record<
 
 export function ProductsHero() {
   const { lang } = useI18n();
+  const { settings } = useSiteSettings();
+  const showLoadSizer = settings.showInteractiveLoadSizer;
 
   const [activeLoads, setActiveLoads] = useState<LoadKey[]>(["compressor", "conveyor"]);
   const [phase, setPhase] = useState<PhaseMode>("380V");
@@ -132,8 +135,8 @@ export function ProductsHero() {
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-12">
-          {/* ─── LEFT: HEADLINE & CTAs (7 COLS) ─────────────────────────────── */}
-          <div className="lg:col-span-7 space-y-6 text-start">
+          {/* ─── LEFT: HEADLINE & CTAs ──────────────────────────────────────── */}
+          <div className={showLoadSizer ? "lg:col-span-7 space-y-6 text-start" : "lg:col-span-12 max-w-4xl mx-auto space-y-6 text-center flex flex-col items-center"}>
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-surface/80 px-4 py-1.5 backdrop-blur-md shadow-glow">
               <Factory className="size-4 text-gold" />
               <span className="text-xs font-semibold tracking-wide uppercase text-foreground">
@@ -172,7 +175,7 @@ export function ProductsHero() {
             </p>
 
             {/* Primary Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className={`flex flex-wrap items-center gap-3 pt-2 ${showLoadSizer ? "" : "justify-center"}`}>
               <Button
                 asChild
                 variant="hero"
@@ -240,6 +243,7 @@ export function ProductsHero() {
           </div>
 
           {/* ─── RIGHT: INTERACTIVE LOAD & SIZING SIMULATOR (5 COLS) ─────────── */}
+          {showLoadSizer && (
           <div className="lg:col-span-5">
             <div className="glass relative rounded-3xl p-6 border border-border/80 shadow-2xl backdrop-blur-xl glow-border text-start">
               {/* Header */}
@@ -410,6 +414,7 @@ export function ProductsHero() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     </section>

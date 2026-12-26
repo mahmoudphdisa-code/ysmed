@@ -73,6 +73,7 @@ import {
 import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
 import { HeroAdsTab } from "@/components/admin/HeroAdsTab";
 import { BundlesPackagesTab } from "@/components/admin/BundlesPackagesTab";
+import { InteractiveWidgetsControl } from "@/components/admin/InteractiveWidgetsControl";
 import { initialHeroAds, type HeroAdSlide } from "@/data/heroAdsData";
 import { loadLocalHeroAds, mapDbRowToHeroAd, sortHeroAds } from "@/hooks/useHeroAds";
 import { smartPackages as initialSmartPackages, type SmartPackage } from "@/data/smartHomesData";
@@ -2332,6 +2333,7 @@ function Page() {
         ═══════════════════════════════════════════════════════════════════ */}
         {tab === "overview" && (
           <div className="mt-6 space-y-6">
+            <InteractiveWidgetsControl />
             <div className="grid gap-6 md:grid-cols-3">
               {/* Card 1: 3 Core Services Distribution */}
               <div className="glass rounded-3xl p-6 border border-border/80">
