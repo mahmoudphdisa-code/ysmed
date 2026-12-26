@@ -71,6 +71,9 @@ import {
   type ManagedIndustrialProduct,
 } from "@/hooks/useIndustrialProducts";
 import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
+import { HeroAdsTab } from "@/components/admin/HeroAdsTab";
+import { initialHeroAds, type HeroAdSlide } from "@/data/heroAdsData";
+import { loadLocalHeroAds, mapDbRowToHeroAd, sortHeroAds } from "@/hooks/useHeroAds";
 import { MultiImageManager } from "@/components/admin/MultiImageManager";
 import { PriceDiscountFields } from "@/components/admin/PriceDiscountFields";
 import {
@@ -211,11 +214,11 @@ function Page() {
   const [customers, setCustomers] = useState<Profile[]>([]);
   const [rolesMap, setRolesMap] = useState<Record<string, string>>({});
   
-  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store
-  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store">(() => {
+  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store | hero-ads
+  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "hero-ads">(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search).get("tab");
-      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store") {
+      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store" || p === "hero-ads") {
         return p;
       }
     }
@@ -233,7 +236,7 @@ function Page() {
     return "all";
   });
 
-  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store") => {
+  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "hero-ads") => {
     setTabState(newTab);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -364,6 +367,13 @@ function Page() {
   const [industrialDbConnected, setIndustrialDbConnected] = useState<boolean>(false);
   const [isCreatingIndustrialProduct, setIsCreatingIndustrialProduct] = useState<boolean>(false);
 
+  // Homepage Hero Advertising Studio State
+  const [heroAdsList, setHeroAdsList] = useState<HeroAdSlide[]>(
+    () => sortHeroAds(loadLocalHeroAds() ?? initialHeroAds)
+  );
+  const [heroAdsDbConnected, setHeroAdsDbConnected] = useState<boolean>(false);
+  const [isCreatingHeroAd, setIsCreatingHeroAd] = useState<boolean>(false);
+
   // Loading & Sync state
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -403,13 +413,14 @@ function Page() {
 
       setIsAdmin(true);
 
-      const [inqRes, profRes, rolesRes, projRes, smartRes, indRes, engRequests] = await Promise.all([
+      const [inqRes, profRes, rolesRes, projRes, smartRes, indRes, heroAdsRes, engRequests] = await Promise.all([
         supabase.from("inquiries").select("*").order("created_at", { ascending: false }),
         supabase.from("profiles").select("id, full_name, email, phone, company, created_at").order("created_at", { ascending: false }),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("portfolio_projects").select("*").order("order_index", { ascending: true }),
         supabase.from("smart_products").select("*").order("order_index", { ascending: true }),
         supabase.from("industrial_products" as any).select("*").order("order_index", { ascending: true }),
+        supabase.from("hero_ads" as any).select("*").order("order_index", { ascending: true }),
         fetchAllAdminRequests(),
       ]);
 
@@ -518,6 +529,19 @@ function Page() {
         } else {
           const localInd = loadLocalIndustrialProducts() ?? initialIndustrialProducts;
           setIndustrialProductsList([...localInd].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)));
+        }
+      }
+
+      if (heroAdsRes?.error) {
+        setHeroAdsDbConnected(false);
+        setHeroAdsList(sortHeroAds(loadLocalHeroAds() ?? initialHeroAds));
+      } else {
+        setHeroAdsDbConnected(true);
+        if (heroAdsRes?.data && heroAdsRes.data.length > 0) {
+          const mappedAds = heroAdsRes.data.map((row: any, idx: number) => mapDbRowToHeroAd(row, idx));
+          setHeroAdsList(sortHeroAds(mappedAds));
+        } else {
+          setHeroAdsList(sortHeroAds(loadLocalHeroAds() ?? initialHeroAds));
         }
       }
 
@@ -679,6 +703,33 @@ function Page() {
       console.warn("Admin industrial realtime subscribe warning:", e);
     }
 
+    let heroAdsChannel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      heroAdsChannel = supabase
+        .channel(`admin-hero-ads-live-${Date.now()}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "hero_ads" },
+          (payload) => {
+            if (payload.eventType === "INSERT") {
+              const created = mapDbRowToHeroAd(payload.new);
+              setHeroAdsList((prev) => sortHeroAds([created, ...prev.filter((s) => s.id !== created.id)]));
+            } else if (payload.eventType === "UPDATE") {
+              const updated = mapDbRowToHeroAd(payload.new);
+              setHeroAdsList((prev) => sortHeroAds(prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s))));
+            } else if (payload.eventType === "DELETE") {
+              const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
+              if (oldId) {
+                setHeroAdsList((prev) => prev.filter((s) => s.id !== oldId));
+              }
+            }
+          }
+        )
+        .subscribe();
+    } catch (e) {
+      console.warn("Admin hero ads realtime subscribe warning:", e);
+    }
+
     const engChannel = supabase
       .channel("admin-project-requests-live")
       .on(
@@ -697,6 +748,7 @@ function Page() {
       supabase.removeChannel(projChannel);
       supabase.removeChannel(smartChannel);
       if (indChannel) supabase.removeChannel(indChannel);
+      if (heroAdsChannel) supabase.removeChannel(heroAdsChannel);
       supabase.removeChannel(engChannel);
     };
   }, [fetchData, lang]);
@@ -2067,10 +2119,32 @@ function Page() {
               <Factory className="size-4" />
               {t("industrialStoreTab")} ({industrialProductsList.length})
             </Button>
+
+            {/* TAB 7: HERO AD STUDIO */}
+            <Button
+              variant={tab === "hero-ads" ? "hero" : "outline"}
+              size="sm"
+              onClick={() => setTab("hero-ads")}
+              className="rounded-xl flex items-center gap-1.5"
+            >
+              <Sparkles className="size-4" />
+              {t("heroAdsTab")} ({heroAdsList.length})
+            </Button>
           </div>
 
           {/* Right Action: CSV/Excel Exports or Add Project */}
           <div className="flex items-center gap-2">
+            {tab === "hero-ads" && (
+              <Button
+                variant="gold"
+                size="sm"
+                onClick={() => setIsCreatingHeroAd(true)}
+                className="rounded-xl flex items-center gap-2 shadow-glow w-full sm:w-auto"
+              >
+                <Plus className="size-4" />
+                {t("addHeroAd")}
+              </Button>
+            )}
             {tab === "industrial-store" && (
               <Button
                 variant="gold"
@@ -4304,6 +4378,19 @@ function Page() {
             dbConnected={industrialDbConnected}
             createModalOpen={isCreatingIndustrialProduct}
             setCreateModalOpen={setIsCreatingIndustrialProduct}
+          />
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            TAB 7: HOMEPAGE HERO ADVERTISING STUDIO
+        ═══════════════════════════════════════════════════════════════════ */}
+        {tab === "hero-ads" && (
+          <HeroAdsTab
+            slides={heroAdsList}
+            setSlides={setHeroAdsList}
+            dbConnected={heroAdsDbConnected}
+            createModalOpen={isCreatingHeroAd}
+            setCreateModalOpen={setIsCreatingHeroAd}
           />
         )}
       </Section>

@@ -208,11 +208,45 @@
 @keyframes pulse-glow { 0%,100% { filter: drop-shadow(0 0 8px oklch(0.72 0.15 230 / 0.5)); } 50% { filter: drop-shadow(0 0 28px oklch(0.72 0.15 230 / 0.9)); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes dash { to { stroke-dashoffset: 0; } }
+@keyframes studio-ken-burns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.12) translate3d(-2%, -1.5%, 0); }
+}
+@keyframes studio-zoom-pan {
+  0% { transform: scale(1.14) translate3d(2%, 0, 0); }
+  100% { transform: scale(1.02) translate3d(-2%, 0, 0); }
+}
+@keyframes studio-slide-left {
+  0% { opacity: 0.35; transform: scale(1.04) translate3d(6%, 0, 0); }
+  100% { opacity: 1; transform: scale(1.02) translate3d(0, 0, 0); }
+}
+@keyframes studio-blur-reveal {
+  0% { opacity: 0; filter: blur(10px); transform: scale(1.08); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1.02); }
+}
+@keyframes studio-progress {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+@keyframes studio-text-in {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes studio-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
 
 @utility animate-sweep { animation: sweep 1.1s ease-in-out 0.5s both; }
 @utility animate-pulse-glow { animation: pulse-glow 2.4s ease-in-out infinite; }
 @utility animate-rise { animation: rise 0.7s ease-out both; }
 @utility animate-dash { stroke-dasharray: 400; stroke-dashoffset: 400; animation: dash 3s ease-out forwards; }
+@utility animate-studio-ken-burns { animation: studio-ken-burns 8s ease-out forwards; }
+@utility animate-studio-zoom-pan { animation: studio-zoom-pan 8s ease-out forwards; }
+@utility animate-studio-slide-left { animation: studio-slide-left 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@utility animate-studio-blur-reveal { animation: studio-blur-reveal 1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@utility animate-studio-text-in { animation: studio-text-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@utility animate-studio-float { animation: studio-float 5.5s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

@@ -8,6 +8,8 @@ import { Section } from "@/components/site/Layout";
 import { useI18n } from "@/lib/i18n";
 import { solutions, capabilities } from "@/data/solutions";
 import { CompanyProfileSection } from "@/components/site/CompanyProfileSection";
+import { HeroAdStudio } from "@/components/home/HeroAdStudio";
+import { useHeroAds } from "@/hooks/useHeroAds";
 import {
   Dialog,
   DialogContent,
@@ -71,10 +73,11 @@ export function SolutionCard({ s }: { s: (typeof solutions)[number] }) {
 function Index() {
   const { t, tl, lang } = useI18n();
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const { slides: heroAds } = useHeroAds();
   return (
     <>
       {/* ─── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative flex min-h-screen items-center overflow-hidden pt-14 sm:pt-16">
+      <section className="relative flex min-h-screen items-center overflow-hidden pt-20 pb-12 sm:pt-24 lg:py-20">
         <img
           src={hero}
           alt=""
@@ -86,32 +89,46 @@ function Index() {
         <div className="circuit-grid absolute inset-0" />
 
         <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6">
-          <div className="max-w-xl sm:max-w-2xl">
-            <img
-              src={logo}
-              alt="YSMED"
-              className="animate-rise animate-pulse-glow mb-6 h-16 w-auto sm:mb-8 sm:h-24"
-            />
-            <h1 className="animate-rise text-3xl font-bold leading-tight sm:text-5xl lg:text-6xl [animation-delay:0.1s]">
-              <span className="text-gradient">{t("heroTitle")}</span>
-            </h1>
-            <p className="animate-rise mt-4 text-base text-muted-foreground sm:mt-6 sm:text-lg [animation-delay:0.2s]">
-              {t("heroText")}
-            </p>
-            <div className="animate-rise mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap [animation-delay:0.3s]">
-              <Button asChild variant="hero" size="xl" className="w-full sm:w-auto">
-                <Link to="/solutions">{t("explore")}</Link>
-              </Button>
-              <Button
-                type="button"
-                variant="gold"
-                size="xl"
-                onClick={() => setServiceModalOpen(true)}
-                className="w-full sm:w-auto shadow-glow cursor-pointer"
-              >
-                {t("request")}
-              </Button>
+          <div
+            className={
+              heroAds.length > 0
+                ? "grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10 xl:gap-12"
+                : "max-w-xl sm:max-w-2xl"
+            }
+          >
+            <div className="max-w-xl sm:max-w-2xl">
+              <img
+                src={logo}
+                alt="YSMED"
+                className="animate-rise animate-pulse-glow mb-6 h-16 w-auto sm:mb-8 sm:h-24"
+              />
+              <h1 className="animate-rise text-3xl font-bold leading-tight sm:text-5xl lg:text-[3.25rem] xl:text-6xl [animation-delay:0.1s]">
+                <span className="text-gradient">{t("heroTitle")}</span>
+              </h1>
+              <p className="animate-rise mt-4 text-base text-muted-foreground sm:mt-6 sm:text-lg [animation-delay:0.2s]">
+                {t("heroText")}
+              </p>
+              <div className="animate-rise mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap [animation-delay:0.3s]">
+                <Button asChild variant="hero" size="xl" className="w-full sm:w-auto">
+                  <Link to="/solutions">{t("explore")}</Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="gold"
+                  size="xl"
+                  onClick={() => setServiceModalOpen(true)}
+                  className="w-full sm:w-auto shadow-glow cursor-pointer"
+                >
+                  {t("request")}
+                </Button>
+              </div>
             </div>
+
+            {heroAds.length > 0 && (
+              <div className="animate-rise w-full max-w-xl mx-auto lg:mx-0 lg:max-w-none [animation-delay:0.25s]">
+                <HeroAdStudio slides={heroAds} />
+              </div>
+            )}
           </div>
         </div>
       </section>
