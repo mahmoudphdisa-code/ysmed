@@ -223,7 +223,7 @@ export function HeroAdStudio({ slides, className = "", compact = false }: HeroAd
         {/* Animated Visual Image Studio Stage */}
         <div
           className={`relative w-full overflow-hidden bg-slate-950 ${
-            compact ? "h-48 sm:h-52" : "h-56 sm:h-72 lg:h-[300px]"
+            compact ? "h-48 sm:h-52" : "h-64 sm:h-80 lg:h-[355px]"
           }`}
         >
           {/* Render active image layer with smooth animated entrance */}

@@ -88,11 +88,11 @@ function Index() {
         <div className="bg-hero-fade absolute inset-0 rtl:-scale-x-100" />
         <div className="circuit-grid absolute inset-0" />
 
-        <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6">
+        <div className="relative mx-auto w-full max-w-7xl xl:max-w-[1380px] px-4 sm:px-6">
           <div
             className={
               heroAds.length > 0
-                ? "grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10 xl:gap-12"
+                ? "grid items-center gap-8 lg:grid-cols-[0.96fr_1.04fr] lg:gap-10 xl:gap-12"
                 : "max-w-xl sm:max-w-2xl"
             }
           >
