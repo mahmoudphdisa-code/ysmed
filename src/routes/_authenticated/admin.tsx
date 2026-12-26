@@ -1903,7 +1903,7 @@ function Page() {
   return (
     <>
       {/* ─── Top Header with Live Realtime Status & Manual Refresh ─────────────── */}
-      <div className="border-b border-border/40 bg-surface/30 backdrop-blur-md">
+      <div className="border-b border-border/40 bg-surface/30 backdrop-blur-md pt-16 sm:pt-20">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
           <div>
             <div className="flex items-center gap-2.5">
