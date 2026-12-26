@@ -56,6 +56,7 @@ export interface IndustrialProduct {
   stockQuantity?: number | undefined;
   isPopular?: boolean | undefined;
   isDeal?: boolean | undefined;
+  orderIndex?: number | undefined;
   rating: number;
   reviewsCount: number;
   availableCapacities?: string[] | undefined;

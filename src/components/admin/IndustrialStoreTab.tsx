@@ -14,6 +14,10 @@ import {
   EyeOff,
   Star,
   AlertCircle,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpToLine,
+  GripVertical,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -117,6 +121,7 @@ export function IndustrialStoreTab({
   // Inline quick price editor
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editingPriceVal, setEditingPriceVal] = useState<number>(0);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
 
   // Add/Edit Modal state
   const [editingProduct, setEditingProduct] = useState<ManagedIndustrialProduct | null>(null);
@@ -378,6 +383,78 @@ export function IndustrialStoreTab({
       console.error("Save industrial product error:", err);
       toast.error(err instanceof Error ? err.message : "Error saving product");
     }
+  };
+
+  const persistOrder = async (ordered: ManagedIndustrialProduct[], msg?: string) => {
+    const normalized = ordered.map((p, idx) => ({ ...p, orderIndex: idx + 1 }));
+    updateList(() => normalized);
+
+    try {
+      const results = await Promise.all(
+        normalized.map((p, idx) =>
+          supabase
+            .from("industrial_products" as any)
+            .update({ order_index: idx + 1, updated_at: new Date().toISOString() })
+            .eq("id", p.id)
+        )
+      );
+      const firstErr = results.find((r) => r.error)?.error;
+      if (firstErr) console.warn("Industrial order DB warning:", firstErr.message);
+
+      toast.success(
+        msg ||
+          (lang === "ar"
+            ? "تم تحديث ترتيب المنتجات على الموقع!"
+            : "Product display order updated!")
+      );
+    } catch (e) {
+      console.error("Industrial reorder error:", e);
+    }
+  };
+
+  const handleMoveProduct = (id: string, target: "up" | "down" | "top") => {
+    const idx = products.findIndex((p) => p.id === id);
+    if (idx === -1) return;
+    const next = [...products];
+    const [item] = next.splice(idx, 1);
+    if (!item) return;
+
+    if (target === "top") {
+      if (idx === 0) return;
+      next.unshift(item);
+    } else if (target === "up") {
+      if (idx === 0) return;
+      next.splice(idx - 1, 0, item);
+    } else {
+      if (idx >= products.length - 1) return;
+      next.splice(idx + 1, 0, item);
+    }
+
+    void persistOrder(
+      next,
+      target === "top"
+        ? lang === "ar"
+          ? `تم نقل "${item.title.ar}" إلى أول القائمة (#1)`
+          : `Moved "${item.title.en}" to first position (#1)`
+        : undefined
+    );
+  };
+
+  const handleDropProduct = (targetId: string) => {
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      return;
+    }
+    const fromIdx = products.findIndex((p) => p.id === draggedId);
+    const toIdx = products.findIndex((p) => p.id === targetId);
+    setDraggedId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const next = [...products];
+    const [moved] = next.splice(fromIdx, 1);
+    if (!moved) return;
+    next.splice(toIdx, 0, moved);
+    void persistOrder(next);
   };
 
   const handleToggleStock = async (prod: ManagedIndustrialProduct) => {
@@ -652,7 +729,7 @@ export function IndustrialStoreTab({
           <p className="text-xs text-muted-foreground">
             {lang === "ar"
               ? `عرض ${filteredProducts.length} منتج (${products.filter((p) => p.inStock).length} متوفر • ${activeDealsCount} عرض خاص)`
-              : `Showing ${filteredProducts.length} products (${products.filter((p) => p.inStock).length} in stock • ${activeDealsCount} active offers)`}
+              : `Showing ${filteredProducts.length} products (${products.filter((p) => p.inStock).length} in stock • ${activeDealsCount} active offers) • Drag rows or use arrows to sort`}
           </p>
 
           <Button
@@ -673,6 +750,9 @@ export function IndustrialStoreTab({
           <table className="w-full text-start text-xs">
             <thead className="border-b border-border/80 bg-surface/80 text-muted-foreground">
               <tr>
+                <th className="p-4 text-start font-semibold whitespace-nowrap">
+                  {lang === "ar" ? "الترتيب" : "Order"}
+                </th>
                 <th className="p-4 text-start font-semibold">
                   {lang === "ar" ? "المنتج والتصنيف" : "Product & Category"}
                 </th>
@@ -699,7 +779,7 @@ export function IndustrialStoreTab({
             <tbody className="divide-y divide-border/40">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-10 text-center text-muted-foreground">
+                  <td colSpan={8} className="p-10 text-center text-muted-foreground">
                     <Factory className="size-10 mx-auto mb-3 opacity-30 text-primary" />
                     <p className="text-sm font-semibold text-foreground">
                       {lang === "ar"
@@ -731,13 +811,63 @@ export function IndustrialStoreTab({
                         )
                       : 0;
 
+                  const fullIdx = products.findIndex((p) => p.id === prod.id);
                   return (
                     <tr
                       key={prod.id}
+                      draggable
+                      onDragStart={() => setDraggedId(prod.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => handleDropProduct(prod.id)}
+                      onDragEnd={() => setDraggedId(null)}
                       className={`transition-colors hover:bg-surface/40 ${
                         prod.isHidden ? "opacity-60" : ""
-                      }`}
+                      } ${draggedId === prod.id ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : ""}`}
                     >
+                      {/* Display Order Controls */}
+                      <td className="p-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            title={lang === "ar" ? "اسحب لإعادة الترتيب" : "Drag to reorder"}
+                            className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-primary"
+                          >
+                            <GripVertical className="size-4" />
+                          </span>
+                          <span className="inline-flex min-w-[26px] items-center justify-center rounded-md bg-surface border border-border px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                            #{fullIdx + 1}
+                          </span>
+                          <div className="flex flex-col gap-0.5">
+                            <button
+                              type="button"
+                              disabled={fullIdx <= 0}
+                              onClick={() => handleMoveProduct(prod.id, "up")}
+                              title={lang === "ar" ? "تحريك لأعلى" : "Move up"}
+                              className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-primary disabled:opacity-25"
+                            >
+                              <ArrowUp className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={fullIdx >= products.length - 1}
+                              onClick={() => handleMoveProduct(prod.id, "down")}
+                              title={lang === "ar" ? "تحريك لأسفل" : "Move down"}
+                              className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-primary disabled:opacity-25"
+                            >
+                              <ArrowDown className="size-3" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={fullIdx <= 0}
+                            onClick={() => handleMoveProduct(prod.id, "top")}
+                            title={lang === "ar" ? "تثبيت كأول منتج (#1)" : "Move to top (#1)"}
+                            className="rounded-md p-1 text-muted-foreground hover:bg-gold/15 hover:text-gold disabled:opacity-25"
+                          >
+                            <ArrowUpToLine className="size-3.5" />
+                          </button>
+                        </div>
+                      </td>
+
                       {/* Product info */}
                       <td className="p-4">
                         <div className="flex items-center gap-3">

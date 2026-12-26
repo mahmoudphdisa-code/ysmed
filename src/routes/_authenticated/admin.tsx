@@ -36,6 +36,10 @@ import {
   Layers,
   ChevronRight,
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpToLine,
+  GripVertical,
   Plus,
   FolderOpen,
   Edit,
@@ -188,6 +192,7 @@ function mapDbRowToSmartProduct(row: any): SmartProduct {
     isPopular: row.is_popular,
     isDeal: row.is_deal,
     isHidden: Boolean(row.is_hidden),
+    orderIndex: typeof row.order_index === "number" ? row.order_index : 0,
     rating: Number(row.rating) || 4.9,
     reviewsCount: row.reviews_count || 15,
     availableColors: colorsArr,
@@ -310,6 +315,7 @@ function Page() {
   const [isCreatingSmartProduct, setIsCreatingSmartProduct] = useState<boolean>(false);
   const [quickPriceEditingId, setQuickPriceEditingId] = useState<string | null>(null);
   const [quickPriceValue, setQuickPriceValue] = useState<number>(0);
+  const [draggedSmartId, setDraggedSmartId] = useState<string | null>(null);
 
   // Form State for Product Add / Edit
   const [smartProductForm, setSmartProductForm] = useState<{
@@ -491,20 +497,26 @@ function Page() {
       }
 
       if (smartRes?.data && smartRes.data.length > 0) {
-        setSmartProductsList(smartRes.data.map(mapDbRowToSmartProduct));
+        const mappedSmart = smartRes.data.map(mapDbRowToSmartProduct);
+        mappedSmart.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+        setSmartProductsList(mappedSmart);
       } else {
         setSmartProductsList(initialSmartProducts);
       }
 
       if (indRes?.error) {
         setIndustrialDbConnected(false);
-        setIndustrialProductsList(loadLocalIndustrialProducts() ?? initialIndustrialProducts);
+        const localInd = loadLocalIndustrialProducts() ?? initialIndustrialProducts;
+        setIndustrialProductsList([...localInd].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)));
       } else {
         setIndustrialDbConnected(true);
         if (indRes?.data && indRes.data.length > 0) {
-          setIndustrialProductsList(indRes.data.map(mapDbRowToIndustrialProduct));
+          const mappedInd = indRes.data.map(mapDbRowToIndustrialProduct);
+          mappedInd.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+          setIndustrialProductsList(mappedInd);
         } else {
-          setIndustrialProductsList(loadLocalIndustrialProducts() ?? initialIndustrialProducts);
+          const localInd = loadLocalIndustrialProducts() ?? initialIndustrialProducts;
+          setIndustrialProductsList([...localInd].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)));
         }
       }
 
@@ -609,10 +621,18 @@ function Page() {
         (payload) => {
           if (payload.eventType === "INSERT") {
             const newP = mapDbRowToSmartProduct(payload.new);
-            setSmartProductsList((prev) => [newP, ...prev.filter((p) => p.id !== newP.id)]);
+            setSmartProductsList((prev) =>
+              [newP, ...prev.filter((p) => p.id !== newP.id)].sort(
+                (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
+              )
+            );
           } else if (payload.eventType === "UPDATE") {
             const updP = mapDbRowToSmartProduct(payload.new);
-            setSmartProductsList((prev) => prev.map((p) => (p.id === updP.id ? { ...p, ...updP } : p)));
+            setSmartProductsList((prev) =>
+              prev
+                .map((p) => (p.id === updP.id ? { ...p, ...updP } : p))
+                .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+            );
           } else if (payload.eventType === "DELETE") {
             const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
             if (oldId) {
@@ -633,10 +653,18 @@ function Page() {
           (payload) => {
             if (payload.eventType === "INSERT") {
               const newP = mapDbRowToIndustrialProduct(payload.new);
-              setIndustrialProductsList((prev) => [newP, ...prev.filter((p) => p.id !== newP.id)]);
+              setIndustrialProductsList((prev) =>
+                [newP, ...prev.filter((p) => p.id !== newP.id)].sort(
+                  (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
+                )
+              );
             } else if (payload.eventType === "UPDATE") {
               const updP = mapDbRowToIndustrialProduct(payload.new);
-              setIndustrialProductsList((prev) => prev.map((p) => (p.id === updP.id ? { ...p, ...updP } : p)));
+              setIndustrialProductsList((prev) =>
+                prev
+                  .map((p) => (p.id === updP.id ? { ...p, ...updP } : p))
+                  .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+              );
             } else if (payload.eventType === "DELETE") {
               const oldId = (payload.old as Record<string, unknown>)["id"] as string | undefined;
               if (oldId) {
@@ -1534,6 +1562,78 @@ function Page() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const persistSmartOrder = async (ordered: SmartProduct[], msg?: string) => {
+    const normalized = ordered.map((p, idx) => ({ ...p, orderIndex: idx + 1 }));
+    setSmartProductsList(normalized);
+    try {
+      const results = await Promise.all(
+        normalized.map((p, idx) =>
+          supabase
+            .from("smart_products")
+            .update({ order_index: idx + 1, updated_at: new Date().toISOString() })
+            .eq("id", p.id)
+        )
+      );
+      const firstErr = results.find((r) => r.error)?.error;
+      if (firstErr) {
+        console.warn("Smart order DB warning:", firstErr.message);
+      }
+      toast.success(
+        msg ||
+          (lang === "ar"
+            ? "تم تحديث ترتيب المنتجات على الموقع!"
+            : "Product display order updated!")
+      );
+    } catch (e) {
+      console.error("Smart reorder error:", e);
+    }
+  };
+
+  const handleMoveSmartProduct = (id: string, target: "up" | "down" | "top") => {
+    const idx = smartProductsList.findIndex((p) => p.id === id);
+    if (idx === -1) return;
+    const next = [...smartProductsList];
+    const [item] = next.splice(idx, 1);
+    if (!item) return;
+
+    if (target === "top") {
+      if (idx === 0) return;
+      next.unshift(item);
+    } else if (target === "up") {
+      if (idx === 0) return;
+      next.splice(idx - 1, 0, item);
+    } else {
+      if (idx >= smartProductsList.length - 1) return;
+      next.splice(idx + 1, 0, item);
+    }
+
+    void persistSmartOrder(
+      next,
+      target === "top"
+        ? lang === "ar"
+          ? `تم نقل "${item.title.ar}" إلى أول القائمة (#1)`
+          : `Moved "${item.title.en}" to first position (#1)`
+        : undefined
+    );
+  };
+
+  const handleDropSmartProduct = (targetId: string) => {
+    if (!draggedSmartId || draggedSmartId === targetId) {
+      setDraggedSmartId(null);
+      return;
+    }
+    const fromIdx = smartProductsList.findIndex((p) => p.id === draggedSmartId);
+    const toIdx = smartProductsList.findIndex((p) => p.id === targetId);
+    setDraggedSmartId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const next = [...smartProductsList];
+    const [moved] = next.splice(fromIdx, 1);
+    if (!moved) return;
+    next.splice(toIdx, 0, moved);
+    void persistSmartOrder(next);
   };
 
   const handleToggleSmartVisibility = async (prod: SmartProduct) => {
@@ -3862,7 +3962,7 @@ function Page() {
                 <p className="text-xs text-muted-foreground">
                   {lang === "ar"
                     ? `إجمالي ${filteredSmartProducts.length} جهاز (${smartProductsList.filter(p => p.inStock).length} متوفر)`
-                    : `Showing ${filteredSmartProducts.length} devices (${smartProductsList.filter(p => p.inStock).length} in stock)`}
+                    : `Showing ${filteredSmartProducts.length} devices (${smartProductsList.filter(p => p.inStock).length} in stock) • Drag rows or use arrows to sort order`}
                 </p>
 
                 <Button
@@ -3883,6 +3983,7 @@ function Page() {
                 <table className="w-full text-start text-xs">
                   <thead className="border-b border-border/80 bg-surface/80 text-muted-foreground">
                     <tr>
+                      <th className="p-4 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "الترتيب" : "Order"}</th>
                       <th className="p-4 text-start font-semibold">{lang === "ar" ? "الجهاز والتصنيف" : "Product & Category"}</th>
                       <th className="p-4 text-start font-semibold">{lang === "ar" ? "البروتوكول" : "Protocol"}</th>
                       <th className="p-4 text-start font-semibold">{lang === "ar" ? "سعر البيع (ج.م)" : "Price (EGP)"}</th>
@@ -3895,7 +3996,7 @@ function Page() {
                   <tbody className="divide-y divide-border/40">
                     {filteredSmartProducts.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="p-10 text-center text-muted-foreground">
+                        <td colSpan={8} className="p-10 text-center text-muted-foreground">
                           <ShoppingBag className="size-10 mx-auto mb-3 opacity-30 text-primary" />
                           <p className="text-sm font-semibold text-foreground">
                             {lang === "ar" ? "لم يتم العثور على أجهزة مطابقة للبحث." : "No smart devices found."}
@@ -3919,8 +4020,61 @@ function Page() {
                           ? Math.round(((prod.originalPriceEGP - prod.basePriceEGP) / prod.originalPriceEGP) * 100)
                           : 0;
 
+                        const fullIdx = smartProductsList.findIndex((p) => p.id === prod.id);
                         return (
-                          <tr key={prod.id} className={`transition-colors hover:bg-surface/40 ${prod.isHidden ? "opacity-60" : ""}`}>
+                          <tr
+                            key={prod.id}
+                            draggable
+                            onDragStart={() => setDraggedSmartId(prod.id)}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={() => handleDropSmartProduct(prod.id)}
+                            onDragEnd={() => setDraggedSmartId(null)}
+                            className={`transition-colors hover:bg-surface/40 ${prod.isHidden ? "opacity-60" : ""} ${draggedSmartId === prod.id ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : ""}`}
+                          >
+                            {/* Display Order Controls */}
+                            <td className="p-3 whitespace-nowrap">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  title={lang === "ar" ? "اسحب لإعادة الترتيب" : "Drag to reorder"}
+                                  className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-primary"
+                                >
+                                  <GripVertical className="size-4" />
+                                </span>
+                                <span className="inline-flex min-w-[26px] items-center justify-center rounded-md bg-surface border border-border px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                                  #{fullIdx + 1}
+                                </span>
+                                <div className="flex flex-col gap-0.5">
+                                  <button
+                                    type="button"
+                                    disabled={fullIdx <= 0}
+                                    onClick={() => handleMoveSmartProduct(prod.id, "up")}
+                                    title={lang === "ar" ? "تحريك لأعلى" : "Move up"}
+                                    className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-primary disabled:opacity-25"
+                                  >
+                                    <ArrowUp className="size-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={fullIdx >= smartProductsList.length - 1}
+                                    onClick={() => handleMoveSmartProduct(prod.id, "down")}
+                                    title={lang === "ar" ? "تحريك لأسفل" : "Move down"}
+                                    className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-primary disabled:opacity-25"
+                                  >
+                                    <ArrowDown className="size-3" />
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={fullIdx <= 0}
+                                  onClick={() => handleMoveSmartProduct(prod.id, "top")}
+                                  title={lang === "ar" ? "تثبيت كأول منتج (#1)" : "Move to top (#1)"}
+                                  className="rounded-md p-1 text-muted-foreground hover:bg-gold/15 hover:text-gold disabled:opacity-25"
+                                >
+                                  <ArrowUpToLine className="size-3.5" />
+                                </button>
+                              </div>
+                            </td>
+
                             {/* Product Info */}
                             <td className="p-4">
                               <div className="flex items-center gap-3">

@@ -80,6 +80,7 @@ export function useSmartProducts() {
             isPopular: row.is_popular,
             isDeal: row.is_deal,
             isHidden: Boolean(row.is_hidden),
+            orderIndex: typeof row.order_index === "number" ? row.order_index : 0,
             rating: Number(row.rating) || 4.9,
             reviewsCount: row.reviews_count || 12,
             availableColors: colorsArr,
@@ -88,6 +89,7 @@ export function useSmartProducts() {
           };
         });
 
+        mapped.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
         setProducts(mapped.filter((p) => !p.isHidden));
       } else {
         // Table exists but is empty, fallback to initial catalog

@@ -42,6 +42,7 @@ export interface SmartProduct {
   isPopular?: boolean | undefined;
   isDeal?: boolean | undefined;
   isHidden?: boolean | undefined;
+  orderIndex?: number | undefined;
   rating: number;
   reviewsCount: number;
   variants?: ProductVariant[] | undefined;

@@ -79,6 +79,10 @@ export function ProductsCatalog({ onRequestQuote }: ProductsCatalogProps) {
           const dB = b.originalPriceEGP ? b.originalPriceEGP - b.basePriceEGP : 0;
           return dB - dA;
         }
+        // Default "featured" order respects admin-defined display order (orderIndex)
+        const orderA = a.orderIndex ?? Number.MAX_SAFE_INTEGER;
+        const orderB = b.orderIndex ?? Number.MAX_SAFE_INTEGER;
+        if (orderA !== orderB) return orderA - orderB;
         return (b.isPopular ? 1 : 0) - (a.isPopular ? 1 : 0);
       });
   }, [industrialProducts, selectedCategory, selectedVoltage, selectedGrade, dealsOnly, search, sortBy]);

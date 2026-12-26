@@ -15,6 +15,7 @@ let realtimeChannelSeq = 0;
 
 export interface ManagedIndustrialProduct extends IndustrialProduct {
   isHidden?: boolean | undefined;
+  orderIndex?: number | undefined;
 }
 
 function isValidProduct(p: unknown): p is ManagedIndustrialProduct {
@@ -146,6 +147,7 @@ export function mapDbRowToIndustrialProduct(row: any): ManagedIndustrialProduct 
     isPopular: Boolean(row?.is_popular),
     isDeal: Boolean(row?.is_deal),
     isHidden: Boolean(row?.is_hidden),
+    orderIndex: typeof row?.order_index === "number" ? row.order_index : 0,
     rating: Number(row?.rating) || 4.9,
     reviewsCount: Number(row?.reviews_count) || 18,
     availableCapacities:
@@ -188,6 +190,7 @@ export function useIndustrialProducts(options?: { includeHidden?: boolean }) {
 
       if (data && data.length > 0) {
         const mapped = data.map(mapDbRowToIndustrialProduct);
+        mapped.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
         setProducts(filterVisible(mapped));
         saveLocalIndustrialProducts(mapped);
         setError(null);
