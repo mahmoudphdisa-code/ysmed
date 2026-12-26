@@ -72,6 +72,7 @@ import {
 } from "@/hooks/useIndustrialProducts";
 import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
 import { MultiImageManager } from "@/components/admin/MultiImageManager";
+import { PriceDiscountFields } from "@/components/admin/PriceDiscountFields";
 import {
   fetchAllAdminRequests,
   adminUpdateRequestStatus,
@@ -4642,48 +4643,21 @@ function Page() {
               </div>
             </div>
 
-            {/* Price EGP, Original Price EGP & Stock Quantity */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {t("priceEgp")} *
-                </label>
-                <input
-                  type="number"
-                  value={smartProductForm.base_price_egp}
-                  onChange={(e) => setSmartProductForm((p) => ({ ...p, base_price_egp: Number(e.target.value) }))}
-                  placeholder="890"
-                  className="w-full rounded-xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary font-mono font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {t("originalPriceEgp")} ({lang === "ar" ? "خصم" : "Discount"})
-                </label>
-                <input
-                  type="number"
-                  value={smartProductForm.original_price_egp || ""}
-                  onChange={(e) => setSmartProductForm((p) => ({ ...p, original_price_egp: e.target.value ? Number(e.target.value) : undefined }))}
-                  placeholder="1150"
-                  className="w-full rounded-xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {lang === "ar" ? "الكمية بالمخزن (قطع) *" : "Stock (Units) *"}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={smartProductForm.stock_quantity}
-                  onChange={(e) => setSmartProductForm((p) => ({ ...p, stock_quantity: Math.max(0, Number(e.target.value)) }))}
-                  placeholder="25"
-                  className="w-full rounded-xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary font-mono font-bold"
-                />
-              </div>
-            </div>
+            {/* Price Before Discount, Discount %, Final Price & Stock */}
+            <PriceDiscountFields
+              basePriceEGP={smartProductForm.base_price_egp}
+              originalPriceEGP={smartProductForm.original_price_egp}
+              stockQuantity={smartProductForm.stock_quantity}
+              onChange={(next) =>
+                setSmartProductForm((p) => ({
+                  ...p,
+                  base_price_egp: next.base_price_egp,
+                  original_price_egp: next.original_price_egp,
+                  ...(next.stock_quantity !== undefined ? { stock_quantity: next.stock_quantity } : {}),
+                  ...(next.is_deal !== undefined ? { is_deal: next.is_deal } : {}),
+                }))
+              }
+            />
 
             {/* Multiple Images Upload / URL Manager (Optional) */}
             <MultiImageManager

@@ -41,6 +41,7 @@ import {
   type ManagedIndustrialProduct,
 } from "@/hooks/useIndustrialProducts";
 import { MultiImageManager } from "./MultiImageManager";
+import { PriceDiscountFields } from "./PriceDiscountFields";
 import industryImg from "@/assets/industry.jpg";
 
 interface IndustrialStoreTabProps {
@@ -1247,58 +1248,21 @@ export function IndustrialStoreTab({
               </div>
             </div>
 
-            {/* Pricing & Stock */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {t("priceEgp")} *
-                </label>
-                <input
-                  type="number"
-                  value={form.base_price_egp}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, base_price_egp: Number(e.target.value) }))
-                  }
-                  className="w-full rounded-xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary font-mono font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {t("originalPriceEgp")} ({lang === "ar" ? "للخصم" : "Offer"})
-                </label>
-                <input
-                  type="number"
-                  value={form.original_price_egp || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      original_price_egp: e.target.value ? Number(e.target.value) : undefined,
-                    }))
-                  }
-                  placeholder="33500"
-                  className="w-full rounded-xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {lang === "ar" ? "الكمية بالمخزن *" : "Stock (Units) *"}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.stock_quantity}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      stock_quantity: Math.max(0, Number(e.target.value)),
-                    }))
-                  }
-                  className="w-full rounded-xl border border-input bg-surface/80 px-3.5 py-2.5 text-xs text-foreground outline-none focus:border-primary font-mono font-bold"
-                />
-              </div>
-            </div>
+            {/* Price Before Discount, Discount %, Final Price & Stock */}
+            <PriceDiscountFields
+              basePriceEGP={form.base_price_egp}
+              originalPriceEGP={form.original_price_egp}
+              stockQuantity={form.stock_quantity}
+              onChange={(next) =>
+                setForm((p) => ({
+                  ...p,
+                  base_price_egp: next.base_price_egp,
+                  original_price_egp: next.original_price_egp,
+                  ...(next.stock_quantity !== undefined ? { stock_quantity: next.stock_quantity } : {}),
+                  ...(next.is_deal !== undefined ? { is_deal: next.is_deal } : {}),
+                }))
+              }
+            />
 
             {/* Key Specs */}
             <div className="grid gap-3 sm:grid-cols-3">
