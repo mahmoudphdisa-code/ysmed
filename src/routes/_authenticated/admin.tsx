@@ -2003,7 +2003,7 @@ function Page() {
     <>
       {/* ─── Top Header with Live Realtime Status & Manual Refresh ─────────────── */}
       <div className="border-b border-border/40 bg-surface/30 backdrop-blur-md pt-16 sm:pt-20">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
           <div>
             <div className="flex items-center gap-2.5">
               <span className="flex size-2 rounded-full bg-emerald-500 animate-ping" />
@@ -2046,7 +2046,7 @@ function Page() {
         </div>
       </div>
 
-      <Section className="pt-6 max-w-7xl">
+      <Section className="pt-6 !max-w-[1680px]">
         {/* ─── 5 Top Metric Cards ─────────────────────────────────────────────────── */}
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-5">
           {/* 1. All Inquiries across 3 Services */}
@@ -4180,14 +4180,14 @@ function Page() {
                 <table className="w-full text-start text-xs">
                   <thead className="border-b border-border/80 bg-surface/80 text-muted-foreground">
                     <tr>
-                      <th className="p-4 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "الترتيب" : "Order"}</th>
-                      <th className="p-4 text-start font-semibold">{lang === "ar" ? "الجهاز والتصنيف" : "Product & Category"}</th>
-                      <th className="p-4 text-start font-semibold">{lang === "ar" ? "البروتوكول" : "Protocol"}</th>
-                      <th className="p-4 text-start font-semibold">{lang === "ar" ? "سعر البيع (ج.م)" : "Price (EGP)"}</th>
-                      <th className="p-4 text-start font-semibold">{lang === "ar" ? "الخصم" : "Discount"}</th>
-                      <th className="p-4 text-start font-semibold">{lang === "ar" ? "حالة المخزن" : "Stock"}</th>
-                      <th className="p-4 text-start font-semibold">{lang === "ar" ? "الشارات" : "Badges"}</th>
-                      <th className="p-4 text-end font-semibold">{lang === "ar" ? "الإجراءات" : "Actions"}</th>
+                      <th className="px-2.5 py-3 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "الترتيب" : "Order"}</th>
+                      <th className="px-3 py-3 text-start font-semibold">{lang === "ar" ? "الجهاز والتصنيف" : "Product & Category"}</th>
+                      <th className="px-2.5 py-3 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "البروتوكول" : "Protocol"}</th>
+                      <th className="px-2.5 py-3 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "سعر البيع" : "Price (EGP)"}</th>
+                      <th className="px-2.5 py-3 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "الخصم" : "Discount"}</th>
+                      <th className="px-2.5 py-3 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "المخزن" : "Stock"}</th>
+                      <th className="px-2.5 py-3 text-start font-semibold whitespace-nowrap">{lang === "ar" ? "الشارات" : "Badges"}</th>
+                      <th className="px-2.5 py-3 text-end font-semibold whitespace-nowrap">{lang === "ar" ? "الإجراءات" : "Actions"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40">
@@ -4229,18 +4229,18 @@ function Page() {
                             className={`transition-colors hover:bg-surface/40 ${prod.isHidden ? "opacity-60" : ""} ${draggedSmartId === prod.id ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : ""}`}
                           >
                             {/* Display Order Controls */}
-                            <td className="p-3 whitespace-nowrap">
-                              <div className="flex items-center gap-1.5">
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">
+                              <div className="flex items-center gap-1">
                                 <span
                                   title={lang === "ar" ? "اسحب لإعادة الترتيب" : "Drag to reorder"}
                                   className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-primary"
                                 >
-                                  <GripVertical className="size-4" />
+                                  <GripVertical className="size-3.5" />
                                 </span>
-                                <span className="inline-flex min-w-[26px] items-center justify-center rounded-md bg-surface border border-border px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                                <span className="inline-flex min-w-[24px] items-center justify-center rounded-md bg-surface border border-border px-1 py-0.5 font-mono text-[10px] font-bold text-primary">
                                   #{fullIdx + 1}
                                 </span>
-                                <div className="flex flex-col gap-0.5">
+                                <div className="flex flex-col">
                                   <button
                                     type="button"
                                     disabled={fullIdx <= 0}
@@ -4265,7 +4265,7 @@ function Page() {
                                   disabled={fullIdx <= 0}
                                   onClick={() => handleMoveSmartProduct(prod.id, "top")}
                                   title={lang === "ar" ? "تثبيت كأول منتج (#1)" : "Move to top (#1)"}
-                                  className="rounded-md p-1 text-muted-foreground hover:bg-gold/15 hover:text-gold disabled:opacity-25"
+                                  className="rounded-md p-0.5 text-muted-foreground hover:bg-gold/15 hover:text-gold disabled:opacity-25"
                                 >
                                   <ArrowUpToLine className="size-3.5" />
                                 </button>
@@ -4273,22 +4273,22 @@ function Page() {
                             </td>
 
                             {/* Product Info */}
-                            <td className="p-4">
-                              <div className="flex items-center gap-3">
+                            <td className="px-3 py-2.5">
+                              <div className="flex items-center gap-2.5">
                                 <img
                                   src={prod.images[0] || "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=800&q=80"}
                                   alt={tl(prod.title)}
-                                  className="size-12 rounded-xl object-cover border border-border/80 shrink-0"
+                                  className="size-11 rounded-xl object-cover border border-border/80 shrink-0"
                                 />
-                                <div className="min-w-0">
-                                  <p className="font-semibold text-foreground truncate max-w-xs sm:max-w-md">
+                                <div className="min-w-0 max-w-[240px] xl:max-w-[340px]">
+                                  <p className="font-semibold text-foreground truncate" title={tl(prod.title)}>
                                     {tl(prod.title)}
                                   </p>
-                                  <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="text-[11px] text-primary truncate">
+                                  <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                    <span className="text-[11px] text-primary shrink-0">
                                       {tl(prod.categoryName)}
                                     </span>
-                                    <span className="text-[10px] text-muted-foreground font-mono">
+                                    <span className="text-[10px] text-muted-foreground font-mono truncate">
                                       ({prod.slug})
                                     </span>
                                   </div>
@@ -4297,41 +4297,41 @@ function Page() {
                             </td>
 
                             {/* Protocol */}
-                            <td className="p-4">
-                              <span className="rounded-lg bg-surface px-2.5 py-1 text-[11px] font-bold text-foreground border border-border">
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">
+                              <span className="inline-block rounded-lg bg-surface px-2 py-0.5 text-[11px] font-bold text-foreground border border-border">
                                 {prod.protocol}
                               </span>
                             </td>
 
                             {/* Base Price & Quick Price Editor */}
-                            <td className="p-4">
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">
                               {isEditingPrice ? (
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1">
                                   <input
                                     type="number"
                                     value={quickPriceValue}
                                     onChange={(e) => setQuickPriceValue(Number(e.target.value))}
-                                    className="w-24 rounded-lg border border-primary bg-surface px-2 py-1 text-xs font-bold text-foreground outline-none"
+                                    className="w-20 rounded-lg border border-primary bg-surface px-2 py-1 text-xs font-bold text-foreground outline-none"
                                     autoFocus
                                   />
                                   <button
                                     onClick={() => handleInlinePriceSave(prod.id, quickPriceValue)}
-                                    className="size-7 rounded-lg bg-primary text-background flex items-center justify-center hover:opacity-90"
+                                    className="size-6 rounded-lg bg-primary text-background flex items-center justify-center hover:opacity-90"
                                     title="Save Price"
                                   >
                                     <Check className="size-3.5" />
                                   </button>
                                   <button
                                     onClick={() => setQuickPriceEditingId(null)}
-                                    className="size-7 rounded-lg bg-surface text-muted-foreground flex items-center justify-center hover:text-foreground"
+                                    className="size-6 rounded-lg bg-surface text-muted-foreground flex items-center justify-center hover:text-foreground"
                                     title="Cancel"
                                   >
                                     <X className="size-3.5" />
                                   </button>
                                 </div>
                               ) : (
-                                <div className="flex items-center gap-2">
-                                  <span className="font-black text-sm text-foreground">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-black text-xs sm:text-sm text-foreground">
                                     {prod.basePriceEGP.toLocaleString()} {lang === "ar" ? "ج.م" : "EGP"}
                                   </span>
                                   <button
@@ -4349,13 +4349,13 @@ function Page() {
                             </td>
 
                             {/* Original Price / Discount */}
-                            <td className="p-4">
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">
                               {hasDiscount ? (
                                 <div className="space-y-0.5">
-                                  <span className="text-xs text-muted-foreground line-through block">
+                                  <span className="text-[11px] text-muted-foreground line-through block">
                                     {prod.originalPriceEGP?.toLocaleString()} {lang === "ar" ? "ج.م" : "EGP"}
                                   </span>
-                                  <span className="inline-block rounded-md bg-emerald-500/15 text-emerald-400 font-bold px-1.5 py-0.2 text-[10px] border border-emerald-500/30">
+                                  <span className="inline-block rounded-md bg-emerald-500/15 text-emerald-400 font-bold px-1.5 py-0.5 text-[10px] border border-emerald-500/30">
                                     -{discountPct}%
                                   </span>
                                 </div>
@@ -4365,11 +4365,11 @@ function Page() {
                             </td>
 
                             {/* Stock & Units Stepper */}
-                            <td className="p-4">
-                              <div className="space-y-1.5">
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">
+                              <div className="flex items-center gap-1.5">
                                 <button
                                   onClick={() => handleToggleStock(prod)}
-                                  className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-bold border transition-all ${
+                                  className={`inline-flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-bold border transition-all whitespace-nowrap ${
                                     prod.inStock && (prod.stockQuantity === undefined || prod.stockQuantity > 0)
                                       ? prod.stockQuantity !== undefined && prod.stockQuantity <= 5
                                         ? "bg-amber-500/15 text-amber-400 border-amber-500/30 hover:bg-amber-500/25"
@@ -4378,7 +4378,7 @@ function Page() {
                                   }`}
                                   title={lang === "ar" ? "انقر لتغيير حالة التوفر" : "Click to toggle stock"}
                                 >
-                                  <span className={`size-1.5 rounded-full ${
+                                  <span className={`size-1.5 rounded-full shrink-0 ${
                                     prod.inStock && (prod.stockQuantity === undefined || prod.stockQuantity > 0)
                                       ? prod.stockQuantity !== undefined && prod.stockQuantity <= 5
                                         ? "bg-amber-400 animate-pulse"
@@ -4387,7 +4387,7 @@ function Page() {
                                   }`} />
                                   <span>
                                     {!prod.inStock || prod.stockQuantity === 0
-                                      ? lang === "ar" ? "نفدت الكمية" : "Out of Stock"
+                                      ? lang === "ar" ? "نفدت" : "Out"
                                       : prod.stockQuantity !== undefined && prod.stockQuantity <= 5
                                       ? lang === "ar" ? `منخفض (${prod.stockQuantity})` : `Low (${prod.stockQuantity})`
                                       : lang === "ar" ? `متوفر (${prod.stockQuantity ?? 25})` : `In Stock (${prod.stockQuantity ?? 25})`}
@@ -4395,7 +4395,7 @@ function Page() {
                                 </button>
 
                                 {/* Quick inline stepper for remaining inventory */}
-                                <div className="inline-flex items-center rounded-lg border border-border/60 bg-surface/80 px-1 py-0.5 gap-1 text-[11px]">
+                                <div className="inline-flex items-center rounded-lg border border-border/60 bg-surface/80 px-0.5 py-0.5 gap-0.5 text-[11px]">
                                   <button
                                     onClick={() => handleQuickStockAdjust(prod, -1)}
                                     title="-1 unit"
@@ -4403,7 +4403,7 @@ function Page() {
                                   >
                                     -
                                   </button>
-                                  <span className="font-mono font-bold text-foreground min-w-[20px] text-center">
+                                  <span className="font-mono font-bold text-foreground min-w-[18px] text-center">
                                     {prod.stockQuantity ?? (prod.inStock ? 25 : 0)}
                                   </span>
                                   <button
@@ -4418,8 +4418,8 @@ function Page() {
                             </td>
 
                             {/* Badges */}
-                            <td className="p-4">
-                              <div className="flex flex-wrap items-center gap-1">
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">
+                              <div className="flex flex-wrap items-center gap-1 max-w-[130px]">
                                 {prod.isPopular && (
                                   <span className="rounded-md bg-primary/20 text-primary border border-primary/30 px-1.5 py-0.5 text-[10px] font-bold">
                                     Popular
@@ -4442,8 +4442,8 @@ function Page() {
                             </td>
 
                             {/* Actions */}
-                            <td className="p-4 text-end">
-                              <div className="inline-flex items-center gap-1">
+                            <td className="px-2.5 py-2.5 text-end whitespace-nowrap">
+                              <div className="inline-flex items-center gap-0.5">
                                 <button
                                   onClick={() => handleToggleSmartVisibility(prod)}
                                   title={
