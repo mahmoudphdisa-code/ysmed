@@ -19,7 +19,21 @@ const ALLOWED_TAGS = new Set([
   "h4",
   "blockquote",
   "span",
+  "mark",
+  "a",
 ]);
+
+const ALLOWED_HIGHLIGHTS = new Set(["yellow", "cyan", "green", "pink"]);
+const ALLOWED_SIZES = new Set(["sm", "base", "lg", "xl"]);
+
+export function sanitizeSafeUrl(raw: string): string | null {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  if (trimmed.startsWith("#")) return trimmed;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+  return null;
+}
 
 const DROP_WITH_CONTENT_TAGS = new Set([
   "script",
@@ -38,7 +52,7 @@ const DROP_WITH_CONTENT_TAGS = new Set([
 ]);
 
 export function looksLikeHtml(value: string): boolean {
-  return /<\/?(?:b|strong|i|em|u|s|br|p|div|ul|ol|li|h[1-4]|blockquote|span)\b[^>]*>/i.test(
+  return /<\/?(?:b|strong|i|em|u|s|br|p|div|ul|ol|li|h[1-4]|blockquote|span|mark|a)\b[^>]*>/i.test(
     value
   );
 }
@@ -72,12 +86,30 @@ export function sanitizeRichHtml(rawHtml: string): string {
     );
     cleaned = cleaned.replace(/<!--[\s\S]*?-->/g, "");
     cleaned = cleaned.replace(
-      /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi,
-      (match, tagName: string) => {
+      /<\/?([a-z][a-z0-9]*)\b([^>]*)>/gi,
+      (match, tagName: string, attrs: string) => {
         const lower = tagName.toLowerCase();
         if (!ALLOWED_TAGS.has(lower)) return "";
         if (lower === "br") return "<br />";
-        return match.startsWith("</") ? `</${lower}>` : `<${lower}>`;
+        if (match.startsWith("</")) return `</${lower}>`;
+        if (lower === "mark") {
+          const hlMatch = attrs.match(/data-hl=["'](yellow|cyan|green|pink)["']/i);
+          return hlMatch ? `<mark data-hl="${hlMatch[1]!.toLowerCase()}">` : "<mark>";
+        }
+        if (lower === "span") {
+          const szMatch = attrs.match(/data-size=["'](sm|base|lg|xl)["']/i);
+          return szMatch ? `<span data-size="${szMatch[1]!.toLowerCase()}">` : "<span>";
+        }
+        if (lower === "a") {
+          const hrefMatch = attrs.match(/href=["']([^"']+)["']/i);
+          const safe = hrefMatch ? sanitizeSafeUrl(hrefMatch[1] ?? "") : null;
+          if (!safe) return "<span>";
+          const isExt = /^https?:\/\//i.test(safe);
+          return isExt
+            ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">`
+            : `<a href="${escapeHtml(safe)}">`;
+        }
+        return `<${lower}>`;
       }
     );
     return cleaned;
@@ -133,7 +165,26 @@ export function sanitizeRichHtml(rawHtml: string): string {
       // Normalize legacy tags
       const outTag = tag === "b" ? "strong" : tag === "i" ? "em" : tag;
       if (outTag === "span") {
+        const sizeAttr = el.getAttribute("data-size")?.toLowerCase() || "";
+        if (ALLOWED_SIZES.has(sizeAttr)) {
+          return `<span data-size="${sizeAttr}">${inner}</span>`;
+        }
         return inner;
+      }
+      if (outTag === "mark") {
+        const hlAttr = el.getAttribute("data-hl")?.toLowerCase() || "";
+        if (ALLOWED_HIGHLIGHTS.has(hlAttr)) {
+          return `<mark data-hl="${hlAttr}">${inner}</mark>`;
+        }
+        return `<mark data-hl="yellow">${inner}</mark>`;
+      }
+      if (outTag === "a") {
+        const safeHref = sanitizeSafeUrl(el.getAttribute("href") || "");
+        if (!safeHref) return inner;
+        const isExt = /^https?:\/\//i.test(safeHref);
+        return isExt
+          ? `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+          : `<a href="${escapeHtml(safeHref)}">${inner}</a>`;
       }
       return `<${outTag}>${inner}</${outTag}>`;
     }
@@ -159,6 +210,17 @@ export function sanitizeRichHtml(rawHtml: string): string {
  */
 function formatInlineMarkdownToHtml(escapedText: string): string {
   return escapedText
+    .replace(
+      /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*|mailto:[^\s)]+|tel:[^\s)]+)\)/gi,
+      (_m, label: string, url: string) => {
+        const safe = sanitizeSafeUrl(url);
+        if (!safe) return label;
+        const isExt = /^https?:\/\//i.test(safe);
+        return isExt
+          ? `<a href="${safe}" target="_blank" rel="noopener noreferrer">${label}</a>`
+          : `<a href="${safe}">${label}</a>`;
+      }
+    )
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
     .replace(/__([^_\n]+)__/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
