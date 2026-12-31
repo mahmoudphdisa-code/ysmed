@@ -1,7 +1,7 @@
 # YSMED Android App & PWA Guide
 
 This project now includes **both**:
-1. **Native Android App (`android/`)** powered by **Capacitor** — loads your live site (`https://ysmed-46td.vercel.app`) inside a native Android shell so every UI, route, RTL/LTR switch, dark/light theme, Smart Homes store, Products store, and Admin Dashboard stays 100% in sync without rebuilding the APK.
+1. **Native Android App (`android/`)** powered by **Capacitor** — loads your live site (`https://ysmed-company.vercel.app`) inside a native Android shell so every UI, route, RTL/LTR switch, dark/light theme, Smart Homes store, Products store, and Admin Dashboard stays 100% in sync without rebuilding the APK.
 2. **Progressive Web App (PWA)** — installable directly from Chrome on Android phones, tablets, and ChromeOS via `manifest.webmanifest` + `sw.js` + offline fallback page.
 
 ## Key Mobile & Tablet Features
@@ -29,7 +29,7 @@ No local Android Studio required:
 3. In Android Studio: **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
 ## Option 3: Install as a PWA (No APK Required)
-1. Open `https://ysmed-46td.vercel.app` in Chrome on any Android phone or tablet.
+1. Open `https://ysmed-company.vercel.app` in Chrome on any Android phone or tablet.
 2. Tap the menu (`⋮`) → **Install app** / **Add to Home screen**.
 
 ## Useful Commands

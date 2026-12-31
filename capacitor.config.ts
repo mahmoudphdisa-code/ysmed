@@ -6,13 +6,14 @@ const config: CapacitorConfig = {
   webDir: "capacitor-dist",
   backgroundColor: "#080D16",
   server: {
-    url: "https://ysmed-46td.vercel.app",
+    url: "https://ysmed-company.vercel.app",
     cleartext: false,
     androidScheme: "https",
     errorPath: "offline.html",
     allowNavigation: [
+      "ysmed-company.vercel.app",
+      "*.ysmed-company.vercel.app",
       "ysmed-46td.vercel.app",
-      "*.ysmed-46td.vercel.app",
       "*.ysmed.com",
       "*.supabase.co",
     ],
