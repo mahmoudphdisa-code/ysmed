@@ -248,6 +248,103 @@
 @utility animate-studio-text-in { animation: studio-text-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @utility animate-studio-float { animation: studio-float 5.5s ease-in-out infinite; }
 
+/* Rich formatted product descriptions (editor + storefront display) */
+.rich-description {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.65;
+}
+.rich-description p {
+  margin: 0 0 0.5em 0;
+}
+.rich-description p:last-child {
+  margin-bottom: 0;
+}
+.rich-description strong,
+.rich-description b {
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+.rich-description em,
+.rich-description i {
+  font-style: italic;
+}
+.rich-description u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-description s {
+  text-decoration: line-through;
+}
+.rich-description ul {
+  list-style-type: disc;
+  padding-inline-start: 1.35rem;
+  margin: 0.4em 0 0.6em 0;
+}
+.rich-description ol {
+  list-style-type: decimal;
+  padding-inline-start: 1.45rem;
+  margin: 0.4em 0 0.6em 0;
+}
+.rich-description li {
+  margin-bottom: 0.25em;
+  display: list-item;
+}
+.rich-description li::marker {
+  color: var(--color-primary);
+}
+.rich-description h1,
+.rich-description h2,
+.rich-description h3,
+.rich-description h4 {
+  font-weight: 800;
+  color: var(--color-foreground);
+  margin: 0.65em 0 0.3em 0;
+  line-height: 1.35;
+}
+.rich-description h1 { font-size: 1.15em; }
+.rich-description h2 { font-size: 1.08em; }
+.rich-description h3,
+.rich-description h4 { font-size: 1em; }
+.rich-description blockquote {
+  border-inline-start: 3px solid var(--color-primary);
+  padding-inline-start: 0.75rem;
+  margin: 0.5em 0;
+  opacity: 0.9;
+}
+.rich-description-compact {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+}
+.rich-description-compact p,
+.rich-description-compact div,
+.rich-description-compact ul,
+.rich-description-compact ol,
+.rich-description-compact li,
+.rich-description-compact h1,
+.rich-description-compact h2,
+.rich-description-compact h3,
+.rich-description-compact h4,
+.rich-description-compact blockquote {
+  margin: 0;
+  padding: 0;
+  display: inline;
+}
+.rich-description-compact strong,
+.rich-description-compact b {
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+.rich-description-compact li::before {
+  content: " • ";
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.rich-description-compact br + br {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

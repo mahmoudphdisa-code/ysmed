@@ -24,6 +24,7 @@ import { useI18n } from "@/lib/i18n";
 import type { SmartProduct, SwitchColor, GangCount, Protocol } from "@/data/smartHomesData";
 import { useSmartCart } from "@/hooks/useSmartCart";
 import { useSmartWishlist } from "@/hooks/useSmartWishlist";
+import { FormattedDescription } from "@/components/ui/FormattedDescription";
 
 interface ProductDetailsModalProps {
   product: SmartProduct | null;
@@ -310,9 +311,10 @@ export function ProductDetailsModal({
             </div>
 
             {/* Description */}
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {tl(product.description)}
-            </p>
+            <FormattedDescription
+              content={tl(product.description)}
+              className="text-xs sm:text-sm text-muted-foreground"
+            />
 
             {/* ─── VARIANT SELECTORS ────────────────────────────────────────── */}
             <div className="space-y-3 pt-2 border-t border-border/40">

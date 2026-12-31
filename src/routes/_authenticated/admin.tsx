@@ -90,6 +90,7 @@ import {
 } from "@/hooks/useIndustrialBundles";
 import { MultiImageManager } from "@/components/admin/MultiImageManager";
 import { PriceDiscountFields } from "@/components/admin/PriceDiscountFields";
+import { RichDescriptionEditor } from "@/components/admin/RichDescriptionEditor";
 import {
   fetchAllAdminRequests,
   adminUpdateRequestStatus,
@@ -4939,35 +4940,23 @@ function Page() {
               </label>
             </div>
 
-            {/* Descriptions AR & EN */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {lang === "ar" ? "الوصف بالعربية" : "Description (Arabic)"}
-                </label>
-                <textarea
-                  rows={3}
-                  value={smartProductForm.description_ar}
-                  onChange={(e) => setSmartProductForm((p) => ({ ...p, description_ar: e.target.value }))}
-                  placeholder="وصف مميزات ومواصفات الجهاز..."
-                  className="w-full rounded-xl border border-input bg-surface/80 p-3 text-xs text-foreground outline-none focus:border-primary leading-relaxed"
-                  dir="rtl"
-                />
-              </div>
+            {/* Descriptions AR & EN (Rich Text Editor preserving bold, bullets, spaces & line breaks) */}
+            <div className="grid gap-4">
+              <RichDescriptionEditor
+                label={lang === "ar" ? "الوصف بالعربية" : "Description (Arabic)"}
+                value={smartProductForm.description_ar}
+                onChange={(val) => setSmartProductForm((p) => ({ ...p, description_ar: val }))}
+                dir="rtl"
+                placeholder="وصف مميزات ومواصفات الجهاز (يدعم التنسيق واللصق المباشر)..."
+              />
 
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {lang === "ar" ? "الوصف بالإنجليزية" : "Description (English)"}
-                </label>
-                <textarea
-                  rows={3}
-                  value={smartProductForm.description_en}
-                  onChange={(e) => setSmartProductForm((p) => ({ ...p, description_en: e.target.value }))}
-                  placeholder="Hardware features and technical highlights..."
-                  className="w-full rounded-xl border border-input bg-surface/80 p-3 text-xs text-foreground outline-none focus:border-primary leading-relaxed"
-                  dir="ltr"
-                />
-              </div>
+              <RichDescriptionEditor
+                label={lang === "ar" ? "الوصف بالإنجليزية" : "Description (English)"}
+                value={smartProductForm.description_en}
+                onChange={(val) => setSmartProductForm((p) => ({ ...p, description_en: val }))}
+                dir="ltr"
+                placeholder="Hardware features and technical highlights (supports rich paste)..."
+              />
             </div>
           </div>
 

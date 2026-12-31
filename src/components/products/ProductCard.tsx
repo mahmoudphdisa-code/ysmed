@@ -13,6 +13,7 @@ import type { IndustrialProduct, IndustrialGrade } from "@/data/industrialProduc
 import { useIndustrialCart } from "@/hooks/useIndustrialCart";
 import { useIndustrialWishlist } from "@/hooks/useIndustrialWishlist";
 import { toast } from "sonner";
+import { FormattedDescription } from "@/components/ui/FormattedDescription";
 
 interface ProductCardProps {
   product: IndustrialProduct;
@@ -218,9 +219,11 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             {tl(product.title)}
           </h3>
 
-          <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {tl(product.description)}
-          </p>
+          <FormattedDescription
+            content={tl(product.description)}
+            compact
+            className="mt-1 text-xs text-muted-foreground line-clamp-2"
+          />
 
           <p className="mt-1.5 text-[10px] font-mono text-muted-foreground/80">
             SKU: {activeInfo.sku}

@@ -42,6 +42,7 @@ import {
 } from "@/hooks/useIndustrialProducts";
 import { MultiImageManager } from "./MultiImageManager";
 import { PriceDiscountFields } from "./PriceDiscountFields";
+import { RichDescriptionEditor } from "./RichDescriptionEditor";
 import industryImg from "@/assets/industry.jpg";
 
 interface IndustrialStoreTabProps {
@@ -1365,34 +1366,22 @@ export function IndustrialStoreTab({
               </label>
             </div>
 
-            {/* Descriptions */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {lang === "ar" ? "الوصف بالعربية" : "Description (Arabic)"}
-                </label>
-                <textarea
-                  rows={3}
-                  value={form.description_ar}
-                  onChange={(e) => setForm((p) => ({ ...p, description_ar: e.target.value }))}
-                  placeholder="وصف المواصفات والاستخدامات الصناعية..."
-                  className="w-full rounded-xl border border-input bg-surface/80 p-3 text-xs text-foreground outline-none focus:border-primary leading-relaxed"
-                  dir="rtl"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-foreground mb-1 block">
-                  {lang === "ar" ? "الوصف بالإنجليزية" : "Description (English)"}
-                </label>
-                <textarea
-                  rows={3}
-                  value={form.description_en}
-                  onChange={(e) => setForm((p) => ({ ...p, description_en: e.target.value }))}
-                  placeholder="Industrial specifications and application highlights..."
-                  className="w-full rounded-xl border border-input bg-surface/80 p-3 text-xs text-foreground outline-none focus:border-primary leading-relaxed"
-                  dir="ltr"
-                />
-              </div>
+            {/* Descriptions AR & EN (Rich Text Editor preserving bold, bullets, spaces & line breaks) */}
+            <div className="grid gap-4">
+              <RichDescriptionEditor
+                label={lang === "ar" ? "الوصف بالعربية" : "Description (Arabic)"}
+                value={form.description_ar}
+                onChange={(val) => setForm((p) => ({ ...p, description_ar: val }))}
+                dir="rtl"
+                placeholder="وصف المواصفات والاستخدامات الصناعية (يدعم التنسيق واللصق المباشر)..."
+              />
+              <RichDescriptionEditor
+                label={lang === "ar" ? "الوصف بالإنجليزية" : "Description (English)"}
+                value={form.description_en}
+                onChange={(val) => setForm((p) => ({ ...p, description_en: val }))}
+                dir="ltr"
+                placeholder="Industrial specifications and application highlights (supports rich paste)..."
+              />
             </div>
           </div>
 

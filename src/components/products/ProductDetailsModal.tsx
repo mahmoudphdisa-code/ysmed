@@ -21,6 +21,7 @@ import { useI18n } from "@/lib/i18n";
 import type { IndustrialProduct, IndustrialGrade } from "@/data/industrialProductsData";
 import { useIndustrialCart } from "@/hooks/useIndustrialCart";
 import { useIndustrialWishlist } from "@/hooks/useIndustrialWishlist";
+import { FormattedDescription } from "@/components/ui/FormattedDescription";
 
 interface ProductDetailsModalProps {
   product: IndustrialProduct | null;
@@ -262,9 +263,10 @@ export function ProductDetailsModal({
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {tl(product.description)}
-            </p>
+            <FormattedDescription
+              content={tl(product.description)}
+              className="text-xs sm:text-sm text-muted-foreground"
+            />
 
             {/* Variant Selectors */}
             <div className="space-y-3 pt-2 border-t border-border/40">

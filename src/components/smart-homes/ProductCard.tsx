@@ -16,6 +16,7 @@ import type { SmartProduct, SwitchColor, GangCount, Protocol } from "@/data/smar
 import { useSmartCart } from "@/hooks/useSmartCart";
 import { useSmartWishlist } from "@/hooks/useSmartWishlist";
 import { toast } from "sonner";
+import { FormattedDescription } from "@/components/ui/FormattedDescription";
 
 interface ProductCardProps {
   product: SmartProduct;
@@ -248,9 +249,11 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </h3>
 
           {/* Short Description */}
-          <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {tl(product.description)}
-          </p>
+          <FormattedDescription
+            content={tl(product.description)}
+            compact
+            className="mt-1 text-xs text-muted-foreground line-clamp-2"
+          />
 
           {/* ─── Variant Switchers (For Switches / Configurable items) ──────── */}
           {product.availableGangs && product.availableGangs.length > 0 && (
