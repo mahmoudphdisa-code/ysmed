@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, type FormEvent } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/site/Layout";
@@ -40,6 +41,7 @@ function Page() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -155,15 +157,43 @@ function Page() {
             </>
           )}
           <input name="email" type="email" required maxLength={255} placeholder={t("email")} className={field} />
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={mode === "signup" ? 6 : 1}
-            maxLength={72}
-            placeholder={t("password")}
-            className={field}
-          />
+          <div className="relative">
+            <input
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={mode === "signup" ? 6 : 1}
+              maxLength={72}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              placeholder={t("password")}
+              className={`${field} pe-12`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={
+                showPassword
+                  ? lang === "ar"
+                    ? "إخفاء كلمة المرور"
+                    : "Hide password"
+                  : lang === "ar"
+                  ? "إظهار كلمة المرور"
+                  : "Show password"
+              }
+              title={
+                showPassword
+                  ? lang === "ar"
+                    ? "إخفاء كلمة المرور"
+                    : "Hide password"
+                  : lang === "ar"
+                  ? "إظهار كلمة المرور"
+                  : "Show password"
+              }
+              className="absolute end-3 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
           <Button type="submit" variant="hero" size="xl" disabled={busy}>
             {mode === "login" ? t("login") : t("signup")}
           </Button>

@@ -35,6 +35,7 @@ export function RichDescriptionEditor({
   const { lang } = useI18n();
   const editorRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string>("");
+  const debounceTimerRef = useRef<number | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
 
   // Sync external value changes (switching products, resetting form, or returning from Preview)
@@ -54,14 +55,40 @@ export function RichDescriptionEditor({
     }
   }, [value, previewMode]);
 
-  const emitChange = () => {
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const flushChange = (sanitize = true) => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     const el = editorRef.current;
     if (!el) return;
     const raw = el.innerHTML;
     const textOnly = (el.textContent || "").replace(/\u200B/g, "").trim();
-    const next = textOnly === "" ? "" : sanitizeRichHtml(raw);
+    const next = textOnly === "" ? "" : sanitize ? sanitizeRichHtml(raw) : raw;
     lastEmittedRef.current = next;
     onChange(next);
+  };
+
+  // Debounce typing/deleting so Android keyboards and fast backspace stay lag-free
+  const emitChangeDebounced = () => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      flushChange(true);
+    }, 150);
+  };
+
+  const emitChange = () => {
+    flushChange(true);
   };
 
   const execCommand = (cmd: string) => {
@@ -222,7 +249,10 @@ export function RichDescriptionEditor({
 
           <button
             type="button"
-            onClick={() => setPreviewMode((p) => !p)}
+            onClick={() => {
+              if (!previewMode) flushChange(true);
+              setPreviewMode((p) => !p);
+            }}
             className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition-all cursor-pointer ${
               previewMode
                 ? "border-primary/50 bg-primary/15 text-primary"
@@ -272,7 +302,7 @@ export function RichDescriptionEditor({
               contentEditable
               suppressContentEditableWarning
               dir={dir}
-              onInput={emitChange}
+              onInput={emitChangeDebounced}
               onPaste={handlePaste}
               onBlur={emitChange}
               className="rich-description min-h-[140px] max-h-[300px] overflow-y-auto p-3 text-xs text-foreground outline-none"
