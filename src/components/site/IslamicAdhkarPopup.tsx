@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_ADHKAR_SETTINGS, type AdhkarSettings, type DhikrRecord } from "@/data/adhkar";
@@ -267,18 +268,18 @@ export function IslamicAdhkarPopup() {
     };
   }, [isLoaded, settings.enabled, settings.intervalSeconds, items.length, mounted, scheduleNext, clearTimers]);
 
-  if (!mounted || !activeDhikr) return null;
+  if (!mounted || !activeDhikr || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="pointer-events-none fixed left-4 right-4 z-50 sm:left-auto sm:right-6 sm:w-[390px]"
-      style={{ top: "calc(4.5rem + env(safe-area-inset-top, 0px))" }}
+      className="pointer-events-none fixed left-3 right-3 z-[90] mx-auto max-w-[360px] sm:mx-0 sm:max-w-none sm:left-auto sm:right-6 sm:w-[390px]"
+      style={{ top: "calc(3.9rem + env(safe-area-inset-top, 0px))" }}
       aria-live="polite"
       role="status"
     >
       <div
         dir="rtl"
-        className={`pointer-events-auto relative overflow-hidden rounded-2xl border border-amber-300/70 bg-gradient-to-br from-[#fdfbf4] via-white to-emerald-50/90 p-5 text-emerald-950 shadow-[0_20px_50px_-12px_rgba(6,78,59,0.28)] backdrop-blur-xl transition-all duration-500 ease-out dark:border-amber-400/35 dark:from-[#0d221c] dark:via-[#102620] dark:to-[#0f172a] dark:text-amber-50 dark:shadow-[0_20px_55px_-12px_rgba(0,0,0,0.65)] ${
+        className={`pointer-events-auto relative max-h-[42vh] sm:max-h-[60vh] overflow-y-auto overflow-x-hidden rounded-2xl border border-amber-300/75 bg-gradient-to-br from-[#fdfbf4] via-white to-emerald-50/95 p-3.5 sm:p-5 text-emerald-950 shadow-[0_18px_45px_-12px_rgba(6,78,59,0.34)] backdrop-blur-xl transition-all duration-500 ease-out dark:border-amber-400/40 dark:from-[#0d221c] dark:via-[#102620] dark:to-[#0f172a] dark:text-amber-50 dark:shadow-[0_22px_55px_-12px_rgba(0,0,0,0.72)] ${
           visible ? "translate-y-0 scale-100 opacity-100" : "-translate-y-6 scale-95 opacity-0"
         }`}
       >
@@ -314,16 +315,16 @@ export function IslamicAdhkarPopup() {
         </svg>
 
         {/* Header: Crescent + Title + Close Button */}
-        <div className="relative flex items-center justify-between gap-2 pb-2.5 border-b border-amber-400/25 dark:border-amber-300/20">
+        <div className="relative flex items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-amber-400/25 dark:border-amber-300/20">
           <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="flex size-7 items-center justify-center rounded-full bg-amber-400/20 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300 text-sm leading-none"
+              className="flex size-6 sm:size-7 items-center justify-center rounded-full bg-amber-400/20 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300 text-xs sm:text-sm leading-none"
             >
               ☪
             </span>
             <span
-              className="text-sm font-bold tracking-wide text-emerald-800 dark:text-amber-200"
+              className="text-xs sm:text-sm font-bold tracking-wide text-emerald-800 dark:text-amber-200"
               style={{ fontFamily: "'Amiri', 'Cairo', serif" }}
             >
               ذِكْرٌ وَدُعَاءٌ
@@ -335,39 +336,39 @@ export function IslamicAdhkarPopup() {
             onClick={() => hidePopup(true)}
             aria-label="إغلاق الذكر"
             title="إغلاق"
-            className="flex size-7 items-center justify-center rounded-full border border-amber-400/30 bg-white/70 text-emerald-900/70 transition-colors hover:bg-amber-100 hover:text-emerald-950 dark:border-amber-300/20 dark:bg-white/5 dark:text-amber-100/70 dark:hover:bg-amber-400/15 dark:hover:text-amber-50 cursor-pointer"
+            className="flex size-8 sm:size-7 items-center justify-center rounded-full border border-amber-400/30 bg-white/75 text-emerald-900/75 transition-colors hover:bg-amber-100 hover:text-emerald-950 active:scale-95 dark:border-amber-300/25 dark:bg-white/10 dark:text-amber-100/80 dark:hover:bg-amber-400/20 dark:hover:text-amber-50 cursor-pointer"
           >
-            <X className="size-3.5" />
+            <X className="size-4 sm:size-3.5" />
           </button>
         </div>
 
         {/* Dhikr Text (Amiri Font + Full Tashkeel) */}
-        <div className="relative pt-3.5 pb-2 text-center">
+        <div className="relative pt-2.5 sm:pt-3.5 pb-1.5 sm:pb-2 text-center">
           <p
-            className="text-[19px] sm:text-[21px] font-bold text-emerald-950 dark:text-amber-50"
+            className="text-[17px] sm:text-[21px] font-bold text-emerald-950 dark:text-amber-50 leading-[1.9] sm:leading-[2.05]"
             style={{
               fontFamily: "'Amiri', 'Cairo', serif",
-              lineHeight: 2.05,
             }}
           >
             «{activeDhikr.text}»
           </p>
 
           {activeDhikr.source && (
-            <p className="mt-2 text-[11px] font-semibold text-amber-700/90 dark:text-amber-300/80">
+            <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] font-semibold text-amber-700/90 dark:text-amber-300/80">
               {activeDhikr.source}
             </p>
           )}
         </div>
 
         {/* Progress Bar */}
-        <div className="relative mt-3 h-1 w-full overflow-hidden rounded-full bg-emerald-900/10 dark:bg-white/10">
+        <div className="relative mt-2.5 sm:mt-3 h-1 w-full overflow-hidden rounded-full bg-emerald-900/10 dark:bg-white/10">
           <div
             className="h-full origin-right rounded-full bg-gradient-to-l from-amber-400 via-emerald-500 to-teal-500 transition-[width] duration-100 ease-linear"
             style={{ width: `${progress}%` }}
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
