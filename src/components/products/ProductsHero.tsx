@@ -59,8 +59,8 @@ const LOAD_DEFS: Record<
 
 export function ProductsHero() {
   const { lang } = useI18n();
-  const { settings } = useSiteSettings();
-  const showLoadSizer = settings.showInteractiveLoadSizer;
+  const { settings, loaded } = useSiteSettings();
+  const showLoadSizer = loaded && settings.showInteractiveLoadSizer;
 
   const [activeLoads, setActiveLoads] = useState<LoadKey[]>(["compressor", "conveyor"]);
   const [phase, setPhase] = useState<PhaseMode>("380V");

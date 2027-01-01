@@ -45,7 +45,7 @@ export function ProductsCategoryNav({
         {industrialCategories.map((cat) => {
           const Icon = iconMap[cat.icon] || Boxes;
           const isSelected = selectedCategory === cat.id;
-          const count = categoryCounts?.[cat.id] ?? cat.count;
+          const count = categoryCounts ? (categoryCounts[cat.id] ?? 0) : cat.count;
 
           return (
             <button

@@ -95,17 +95,42 @@ export function SmartPackageSelector({
         </div>
 
         {/* Packages Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredPackages.map((pkg) => (
-            <SmartPackageCard
-              key={pkg.id}
-              pkg={pkg}
-              onCustomize={onCustomizePackage}
-              onViewDetails={(p) => setSelectedDetailsPkg(p)}
-              onRequestQuote={onRequestQuotePackage}
-            />
-          ))}
-        </div>
+        {filteredPackages.length === 0 ? (
+          <div className="glass rounded-3xl p-10 text-center border border-border/80 max-w-lg mx-auto space-y-3">
+            <Package className="size-10 mx-auto text-muted-foreground/50" />
+            <h3 className="text-base font-bold text-foreground">
+              {lang === "ar"
+                ? "لا توجد باقات متاحة لهذا الحجم حالياً"
+                : "No packages available for this size"}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {lang === "ar"
+                ? "جرّب عرض جميع الباقات المتاحة أو تواصل معنا لتصميم باقة مخصصة لمساحتك."
+                : "Try viewing all available packages or contact us for a custom-sized package."}
+            </p>
+            <Button
+              type="button"
+              variant="hero"
+              size="sm"
+              onClick={() => setActiveFilter("all")}
+              className="rounded-xl mt-2"
+            >
+              {lang === "ar" ? "عرض جميع الباقات" : "Show All Packages"}
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredPackages.map((pkg) => (
+              <SmartPackageCard
+                key={pkg.id}
+                pkg={pkg}
+                onCustomize={onCustomizePackage}
+                onViewDetails={(p) => setSelectedDetailsPkg(p)}
+                onRequestQuote={onRequestQuotePackage}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ─── PACKAGE FULL DETAILS MODAL ────────────────────────────────────── */}

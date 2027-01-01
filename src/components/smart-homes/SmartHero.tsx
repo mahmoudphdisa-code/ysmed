@@ -22,8 +22,8 @@ type SceneMode = "morning" | "movie" | "away" | "welcome";
 
 export function SmartHero() {
   const { lang } = useI18n();
-  const { settings } = useSiteSettings();
-  const showRoomPreview = settings.showInteractiveRoomPreview;
+  const { settings, loaded } = useSiteSettings();
+  const showRoomPreview = loaded && settings.showInteractiveRoomPreview;
 
   // Interactive Demonstration State
   const [lightsOn, setLightsOn] = useState(true);

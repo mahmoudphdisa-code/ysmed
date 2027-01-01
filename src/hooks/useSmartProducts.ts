@@ -5,7 +5,7 @@ import { smartProducts as initialSmartProducts, type SmartProduct, type Protocol
 let smartChannelSeq = 0;
 
 export function useSmartProducts() {
-  const [products, setProducts] = useState<SmartProduct[]>(initialSmartProducts);
+  const [products, setProducts] = useState<SmartProduct[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 

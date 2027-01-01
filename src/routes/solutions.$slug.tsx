@@ -74,7 +74,7 @@ function Page() {
             size="xl"
             className="mt-6 w-full sm:mt-8 sm:w-auto"
           >
-            <Link to="/request">{t("request")}</Link>
+            <Link to="/request" search={{ sector: s.slug }}>{t("request")}</Link>
           </Button>
         </div>
       </Section>

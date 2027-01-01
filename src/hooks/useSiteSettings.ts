@@ -56,6 +56,7 @@ function saveLocalSiteSettings(next: SiteSettings) {
 
 export function useSiteSettings() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [loaded, setLoaded] = useState(false);
   const [dbConnected, setDbConnected] = useState(false);
   const mountedRef = useRef(true);
 
@@ -70,6 +71,7 @@ export function useSiteSettings() {
       if (error) {
         setDbConnected(false);
         setSettings(loadLocalSiteSettings());
+        setLoaded(true);
         return;
       }
 
@@ -87,16 +89,22 @@ export function useSiteSettings() {
       }
       setSettings(next);
       saveLocalSiteSettings(next);
+      setLoaded(true);
     } catch {
       if (!mountedRef.current) return;
       setDbConnected(false);
       setSettings(loadLocalSiteSettings());
+      setLoaded(true);
     }
   }, []);
 
   useEffect(() => {
     mountedRef.current = true;
-    setSettings(loadLocalSiteSettings());
+    const cached = typeof window !== "undefined" ? localStorage.getItem(SITE_SETTINGS_STORAGE_KEY) : null;
+    if (cached) {
+      setSettings(loadLocalSiteSettings());
+      setLoaded(true);
+    }
     fetchSettings();
 
     const onLocalUpdate = () => {
@@ -165,6 +173,7 @@ export function useSiteSettings() {
 
   return {
     settings,
+    loaded,
     dbConnected,
     updateSetting,
     refresh: fetchSettings,

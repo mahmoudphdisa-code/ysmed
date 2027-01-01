@@ -21,8 +21,16 @@ interface ProductCatalogProps {
 }
 
 export function ProductCatalog({ onRequestInstallation }: ProductCatalogProps) {
-  const { lang, tl } = useI18n();
-  const { products } = useSmartProducts();
+  const { lang } = useI18n();
+  const { products, loading } = useSmartProducts();
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: products.length };
+    products.forEach((p) => {
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    });
+    return counts;
+  }, [products]);
 
   // Search and filter states
   const [search, setSearch] = useState("");
@@ -134,6 +142,7 @@ export function ProductCatalog({ onRequestInstallation }: ProductCatalogProps) {
           <SmartCategoryNav
             selectedCategory={selectedCategory}
             onSelectCategory={(id) => setSelectedCategory(id)}
+            categoryCounts={categoryCounts}
           />
         </div>
 
@@ -291,7 +300,22 @@ export function ProductCatalog({ onRequestInstallation }: ProductCatalogProps) {
         </div>
 
         {/* ─── Product Cards Grid ─────────────────────────────────────────── */}
-        {filteredProducts.length === 0 ? (
+        {loading && products.length === 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="glass rounded-3xl border border-border/60 p-4 space-y-3 animate-pulse"
+              >
+                <div className="aspect-[4/3] w-full rounded-2xl bg-surface/80" />
+                <div className="h-3 w-1/3 rounded bg-surface/80" />
+                <div className="h-4 w-3/4 rounded bg-surface/80" />
+                <div className="h-3 w-full rounded bg-surface/80" />
+                <div className="h-8 w-full rounded-xl bg-surface/80 mt-4" />
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="glass rounded-3xl p-12 text-center border border-border/80 max-w-lg mx-auto">
             <Search className="size-10 text-muted-foreground mx-auto mb-3 opacity-40" />
             <h3 className="text-base font-bold text-foreground">

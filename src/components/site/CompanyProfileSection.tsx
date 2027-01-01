@@ -33,7 +33,7 @@ import {
 
 export function CompanyProfileSection() {
   const { t, tl, lang } = useI18n();
-  const [projects, setProjects] = useState<PortfolioProject[]>(initialProjects);
+  const [projects, setProjects] = useState<PortfolioProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSector, setSelectedSector] = useState<string>("all");
   const [search, setSearch] = useState<string>("");
@@ -52,12 +52,16 @@ export function CompanyProfileSection() {
           .order("order_index", { ascending: true })
           .order("created_at", { ascending: false });
 
-        if (!error && data && data.length > 0 && isMounted) {
+        if (!isMounted) return;
+        if (!error && data && data.length > 0) {
           setProjects(data as PortfolioProject[]);
+        } else {
+          setProjects(initialProjects);
         }
       } catch (err) {
         // Fallback gracefully to initialProjects if table not yet created
         console.warn("Using default portfolio projects:", err);
+        if (isMounted) setProjects(initialProjects);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -219,7 +223,20 @@ export function CompanyProfileSection() {
       </div>
 
       {/* ─── TABULAR MATRIX VIEW ────────────────────────────────────────── */}
-      {viewMode === "table" ? (
+      {loading && projects.length === 0 ? (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={i}
+              className="glass rounded-3xl border border-border/60 p-5 space-y-3 animate-pulse"
+            >
+              <div className="h-36 w-full rounded-2xl bg-surface/80" />
+              <div className="h-4 w-2/3 rounded bg-surface/80" />
+              <div className="h-3 w-full rounded bg-surface/80" />
+            </div>
+          ))}
+        </div>
+      ) : viewMode === "table" ? (
         <div className="mt-6 glass overflow-hidden rounded-3xl border border-border/80 shadow-2xl">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs sm:text-sm">
@@ -344,6 +361,28 @@ export function CompanyProfileSection() {
         </div>
       ) : (
         /* ─── CARDS SHOWCASE VIEW ────────────────────────────────────────── */
+        filteredProjects.length === 0 ? (
+          <div className="mt-6 glass rounded-3xl border border-border/80 p-12 text-center text-muted-foreground">
+            <Layers className="size-10 mx-auto mb-3 opacity-30 text-primary" />
+            <p className="text-sm font-semibold text-foreground">
+              {lang === "ar" ? "لا توجد مشاريع مطابقة لبحثك." : "No projects match your search."}
+            </p>
+            {(search.trim() || selectedSector !== "all") && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearch("");
+                  setSelectedSector("all");
+                }}
+                className="mt-4 rounded-xl text-xs"
+              >
+                {lang === "ar" ? "إعادة ضبط البحث" : "Clear Search & Filters"}
+              </Button>
+            )}
+          </div>
+        ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredProjects.map((p) => {
             const sector = getSector(p.sector);
@@ -414,6 +453,7 @@ export function CompanyProfileSection() {
             );
           })}
         </div>
+        )
       )}
 
       {/* ─── PROJECT DETAILS MODAL ────────────────────────────────────────── */}

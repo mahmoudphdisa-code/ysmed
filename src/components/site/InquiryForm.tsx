@@ -20,9 +20,38 @@ const field =
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MB
 const MAX_DOC_SIZE = 10 * 1024 * 1024; // 10 MB
 
-export function InquiryForm({ withSector }: { withSector?: boolean }) {
+const ALLOWED_PHOTO_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+]);
+const ALLOWED_DOC_EXTENSIONS = new Set([
+  "pdf",
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "zip",
+  "rar",
+  "txt",
+  "csv",
+  "dwg",
+]);
+
+export function InquiryForm({
+  withSector,
+  defaultSector,
+}: {
+  withSector?: boolean;
+  defaultSector?: string | undefined;
+}) {
   const { t, tl, lang } = useI18n();
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const validDefaultSector =
+    defaultSector && solutions.some((s) => s.slug === defaultSector) ? defaultSector : "";
+  const [selectedSector, setSelectedSector] = useState(validDefaultSector);
 
   // Photo state
   const [photo, setPhoto] = useState<File | null>(null);
@@ -35,11 +64,15 @@ export function InquiryForm({ withSector }: { withSector?: boolean }) {
   const [docDragging, setDocDragging] = useState(false);
   const docInputRef = useRef<HTMLInputElement>(null);
 
-  // Photo handlers
+  // Photo handlers (strict raster MIME allowlist — blocks SVG XSS)
   const handlePhoto = (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error(lang === "ar" ? "يرجى اختيار ملف صورة صالح (PNG, JPG, WEBP)" : "Please select a valid image file");
+    if (!ALLOWED_PHOTO_TYPES.has(file.type)) {
+      toast.error(
+        lang === "ar"
+          ? "يرجى اختيار ملف صورة صالح (PNG, JPG, WEBP, GIF فقط)"
+          : "Please select a valid image file (PNG, JPG, WEBP, or GIF only)"
+      );
       return;
     }
     if (file.size > MAX_PHOTO_SIZE) {
@@ -58,9 +91,18 @@ export function InquiryForm({ withSector }: { withSector?: boolean }) {
     if (photoInputRef.current) photoInputRef.current.value = "";
   };
 
-  // Document file handlers
+  // Document file handlers (strict extension allowlist)
   const handleDocFile = (file: File | undefined) => {
     if (!file) return;
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (!ext || !ALLOWED_DOC_EXTENSIONS.has(ext)) {
+      toast.error(
+        lang === "ar"
+          ? "نوع الملف غير مسموح به. الصيغ المسموحة: PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, TXT, CSV, DWG"
+          : "Unsupported file type. Allowed: PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, TXT, CSV, DWG"
+      );
+      return;
+    }
     if (file.size > MAX_DOC_SIZE) {
       toast.error(t("fileTooLarge"));
       return;
@@ -81,14 +123,51 @@ export function InquiryForm({ withSector }: { withSector?: boolean }) {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
     const r = schema.safeParse(data);
+    const errors: Record<string, string> = {};
+
     if (!r.success) {
-      toast.error(lang === "ar" ? "يرجى مراجعة الحقول" : "Please check the highlighted fields");
+      for (const issue of r.error.issues) {
+        const key = String(issue.path[0] || "");
+        if (key === "name") {
+          errors["name"] =
+            lang === "ar" ? "يرجى إدخال الاسم الكامل." : "Full name is required.";
+        } else if (key === "email") {
+          errors["email"] =
+            lang === "ar"
+              ? "يرجى إدخال بريد إلكتروني صحيح."
+              : "Please enter a valid email address.";
+        } else if (key === "message") {
+          errors["message"] =
+            lang === "ar" ? "يرجى كتابة تفاصيل رسالتك أو طلبك." : "Please enter your message.";
+        }
+      }
+    }
+
+    if (withSector && !String(data["sector"] ?? selectedSector).trim()) {
+      errors["sector"] =
+        lang === "ar"
+          ? "يرجى اختيار القطاع أو الخدمة المطلوبة."
+          : "Please select a solution sector.";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      toast.error(lang === "ar" ? "يرجى مراجعة الحقول المطلوبة" : "Please complete the required fields");
+      const firstKey = Object.keys(errors)[0];
+      if (firstKey) {
+        const el = form.elements.namedItem(firstKey) as HTMLElement | null;
+        el?.focus();
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
       return;
     }
+
+    setFieldErrors({});
+    if (!r.success) return;
     setBusy(true);
-    const form = e.currentTarget;
 
     let uploadedPhotoUrl: string | null = null;
     let uploadedDocUrl: string | null = null;
@@ -220,6 +299,8 @@ export function InquiryForm({ withSector }: { withSector?: boolean }) {
     }
 
     form.reset();
+    setSelectedSector(validDefaultSector);
+    setFieldErrors({});
     removePhoto();
     removeDocFile();
     toast.success(t("inquirySent"));
@@ -228,46 +309,120 @@ export function InquiryForm({ withSector }: { withSector?: boolean }) {
   return (
     <form
       onSubmit={submit}
+      noValidate
       className="glass glow-border grid gap-3 rounded-3xl p-5 sm:grid-cols-2 sm:gap-4 sm:p-8"
     >
-      <input
-        name="name"
-        required
-        maxLength={100}
-        placeholder={t("name")}
-        className={field}
-      />
-      <input
-        name="email"
-        type="email"
-        required
-        maxLength={255}
-        placeholder={t("email")}
-        className={field}
-      />
-      <input
-        name="phone"
-        maxLength={30}
-        placeholder={t("phone")}
-        className={field}
-      />
+      <div className="space-y-1">
+        <label htmlFor="inq-name" className="block text-xs font-semibold text-foreground">
+          {t("name")} <span className="text-destructive">*</span>
+        </label>
+        <input
+          id="inq-name"
+          name="name"
+          required
+          maxLength={100}
+          placeholder={t("name")}
+          aria-invalid={Boolean(fieldErrors["name"])}
+          onChange={() => fieldErrors["name"] && setFieldErrors((p) => ({ ...p, name: "" }))}
+          className={`${field} ${fieldErrors["name"] ? "border-destructive focus:border-destructive" : ""}`}
+        />
+        {fieldErrors["name"] && (
+          <p role="alert" className="text-[11px] font-semibold text-destructive">
+            {fieldErrors["name"]}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1">
+        <label htmlFor="inq-email" className="block text-xs font-semibold text-foreground">
+          {t("email")} <span className="text-destructive">*</span>
+        </label>
+        <input
+          id="inq-email"
+          name="email"
+          type="email"
+          required
+          maxLength={255}
+          placeholder={t("email")}
+          aria-invalid={Boolean(fieldErrors["email"])}
+          onChange={() => fieldErrors["email"] && setFieldErrors((p) => ({ ...p, email: "" }))}
+          className={`${field} ${fieldErrors["email"] ? "border-destructive focus:border-destructive" : ""}`}
+        />
+        {fieldErrors["email"] && (
+          <p role="alert" className="text-[11px] font-semibold text-destructive">
+            {fieldErrors["email"]}
+          </p>
+        )}
+      </div>
+
+      <div className={`space-y-1 ${withSector ? "" : "sm:col-span-2"}`}>
+        <label htmlFor="inq-phone" className="block text-xs font-semibold text-foreground">
+          {t("phone")}
+        </label>
+        <input
+          id="inq-phone"
+          name="phone"
+          maxLength={30}
+          placeholder={t("phone")}
+          className={field}
+        />
+      </div>
+
       {withSector && (
-        <select name="sector" className={field}>
-          {solutions.map((s) => (
-            <option key={s.slug} value={s.slug}>
-              {tl(s.title)}
+        <div className="space-y-1">
+          <label htmlFor="inq-sector" className="block text-xs font-semibold text-foreground">
+            {t("sector")} <span className="text-destructive">*</span>
+          </label>
+          <select
+            id="inq-sector"
+            name="sector"
+            required
+            value={selectedSector}
+            aria-invalid={Boolean(fieldErrors["sector"])}
+            onChange={(e) => {
+              setSelectedSector(e.target.value);
+              if (fieldErrors["sector"]) setFieldErrors((p) => ({ ...p, sector: "" }));
+            }}
+            className={`${field} ${fieldErrors["sector"] ? "border-destructive focus:border-destructive" : ""}`}
+          >
+            <option value="">
+              {lang === "ar" ? "اختر القطاع المطلوب..." : "Select a solution sector..."}
             </option>
-          ))}
-        </select>
+            {solutions.map((s) => (
+              <option key={s.slug} value={s.slug}>
+                {tl(s.title)}
+              </option>
+            ))}
+          </select>
+          {fieldErrors["sector"] && (
+            <p role="alert" className="text-[11px] font-semibold text-destructive">
+              {fieldErrors["sector"]}
+            </p>
+          )}
+        </div>
       )}
-      <textarea
-        name="message"
-        required
-        maxLength={2000}
-        rows={4}
-        placeholder={t("message")}
-        className={`${field} sm:col-span-2`}
-      />
+
+      <div className="space-y-1 sm:col-span-2">
+        <label htmlFor="inq-message" className="block text-xs font-semibold text-foreground">
+          {t("message")} <span className="text-destructive">*</span>
+        </label>
+        <textarea
+          id="inq-message"
+          name="message"
+          required
+          maxLength={2000}
+          rows={4}
+          placeholder={t("message")}
+          aria-invalid={Boolean(fieldErrors["message"])}
+          onChange={() => fieldErrors["message"] && setFieldErrors((p) => ({ ...p, message: "" }))}
+          className={`${field} ${fieldErrors["message"] ? "border-destructive focus:border-destructive" : ""}`}
+        />
+        {fieldErrors["message"] && (
+          <p role="alert" className="text-[11px] font-semibold text-destructive">
+            {fieldErrors["message"]}
+          </p>
+        )}
+      </div>
 
       {/* ─── Attachments Grid (Photo + File) ───────────────────────────────── */}
       <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2 sm:gap-4">

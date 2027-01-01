@@ -22,7 +22,66 @@ export interface CartItem {
 }
 
 const STORAGE_KEY = "ysmed_smart_cart_v1";
+const OWNER_KEY = "ysmed_smart_cart_owner_v1";
 const EVENT_NAME = "ysmed_cart_updated";
+const MAX_ITEM_QUANTITY = 999;
+
+// Module-level single-flight sync lock so multiple mounted consumers on the same page
+// never execute overlapping guest-cart merges or double-count quantities.
+let activeSyncPromise: Promise<void> | null = null;
+let activeSyncUserId: string | null = null;
+let lastSyncedUserId: string | null = null;
+
+function clampQty(raw: unknown): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 1) return 1;
+  return Math.min(MAX_ITEM_QUANTITY, Math.floor(num));
+}
+
+function readLocalCart(): CartItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((i): i is CartItem => !!i && typeof i === "object" && typeof i.id === "string")
+      .map((i) => ({ ...i, quantity: clampQty(i.quantity) }));
+  } catch (e) {
+    console.error("Failed to load cart from localStorage", e);
+    return [];
+  }
+}
+
+function readCartOwner(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeCartOwner(owner: string) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(OWNER_KEY, owner);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function writeLocalCart(newItems: CartItem[]) {
+  if (typeof window === "undefined") return;
+  const sanitized = newItems.map((i) => ({ ...i, quantity: clampQty(i.quantity) }));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+    window.dispatchEvent(new Event(EVENT_NAME));
+  } catch (e) {
+    console.error("Failed to save cart to localStorage", e);
+  }
+}
 
 function mapDbRowToCartItem(row: DbCartRow): CartItem {
   return {
@@ -37,7 +96,7 @@ function mapDbRowToCartItem(row: DbCartRow): CartItem {
     color: row.color || undefined,
     priceEGP: row.price_egp,
     originalPriceEGP: row.original_price_egp || undefined,
-    quantity: row.quantity,
+    quantity: clampQty(row.quantity),
     image: row.image,
   };
 }
@@ -56,41 +115,25 @@ function mapCartItemToDbRow(item: CartItem, userId: string) {
     color: item.color || null,
     price_egp: item.priceEGP,
     original_price_egp: item.originalPriceEGP || null,
-    quantity: item.quantity,
+    quantity: clampQty(item.quantity),
     image: item.image,
     updated_at: new Date().toISOString(),
   };
 }
 
-export function useSmartCart() {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      console.error("Failed to load cart from localStorage", e);
-      return [];
-    }
-  });
+/**
+ * Single-flight Supabase cart synchronization.
+ * Only merges localStorage into DB when localStorage explicitly belongs to an anonymous "guest".
+ * When localStorage already belongs to `uid` (normal reload while signed in) or another user,
+ * Supabase DB is the authoritative source of truth and replaces localStorage without adding.
+ */
+async function syncCartWithSupabaseOnce(uid: string): Promise<void> {
+  if (activeSyncPromise && activeSyncUserId === uid) {
+    return activeSyncPromise;
+  }
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const userIdRef = useRef<string | null>(null);
-  userIdRef.current = currentUserId;
-
-  // Persist to local storage and broadcast to other components
-  const persistLocally = useCallback((newItems: CartItem[]) => {
-    setItems(newItems);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newItems));
-      window.dispatchEvent(new Event(EVENT_NAME));
-    } catch (e) {
-      console.error("Failed to save cart to localStorage", e);
-    }
-  }, []);
-
-  // Sync / fetch cart from Supabase when user logs in or mounts
-  const syncWithSupabase = useCallback(async (uid: string) => {
+  activeSyncUserId = uid;
+  const run = (async () => {
     try {
       const { data, error } = await supabase
         .from("cart_items")
@@ -98,91 +141,130 @@ export function useSmartCart() {
         .eq("user_id", uid);
 
       if (error) {
-        // Table might not exist yet if migration hasn't run, fall back silently
         console.warn("Could not query cart_items from Supabase:", error.message);
         return;
       }
 
       const dbCartItems: CartItem[] = (data || []).map(mapDbRowToCartItem);
+      const owner = readCartOwner();
+      const localItems = readLocalCart();
 
-      // Check if there were guest items stored in localStorage before login
-      let guestItems: CartItem[] = [];
-      try {
-        const s = localStorage.getItem(STORAGE_KEY);
-        if (s) guestItems = JSON.parse(s);
-      } catch (err) {
-        console.error(err);
-      }
+      // Genuine guest -> signed-in handoff happens strictly ONCE
+      if (owner === "guest" && localItems.length > 0) {
+        // Flip owner immediately before async upsert so no concurrent call can re-merge
+        writeCartOwner(uid);
 
-      if (guestItems.length > 0) {
-        // Merge guest items into DB cart
         const mergedMap = new Map<string, CartItem>();
         dbCartItems.forEach((item) => mergedMap.set(item.id, item));
 
-        for (const guestItem of guestItems) {
-          if (mergedMap.has(guestItem.id)) {
-            const existing = mergedMap.get(guestItem.id)!;
+        for (const guestItem of localItems) {
+          const existing = mergedMap.get(guestItem.id);
+          if (existing) {
             mergedMap.set(guestItem.id, {
               ...existing,
-              quantity: existing.quantity + guestItem.quantity,
+              quantity: clampQty(existing.quantity + guestItem.quantity),
             });
           } else {
-            mergedMap.set(guestItem.id, guestItem);
+            mergedMap.set(guestItem.id, { ...guestItem, quantity: clampQty(guestItem.quantity) });
           }
         }
 
         const mergedItems = Array.from(mergedMap.values());
-        persistLocally(mergedItems);
+        writeLocalCart(mergedItems);
 
-        // Upsert merged list to Supabase
         const payload = mergedItems.map((item) => mapCartItemToDbRow(item, uid));
-        await supabase.from("cart_items").upsert(payload, { onConflict: "user_id, item_id" });
+        const { error: upsertErr } = await supabase
+          .from("cart_items")
+          .upsert(payload, { onConflict: "user_id, item_id" });
+        if (upsertErr) {
+          console.warn("Supabase cart merge upsert error:", upsertErr.message);
+        }
       } else {
-        persistLocally(dbCartItems);
+        // Already owned by `uid`, unknown legacy owner, or switched user -> DB is truth
+        writeCartOwner(uid);
+        writeLocalCart(dbCartItems);
       }
+
+      lastSyncedUserId = uid;
     } catch (err) {
       console.error("Failed to sync cart with Supabase:", err);
+    } finally {
+      activeSyncPromise = null;
+      activeSyncUserId = null;
     }
-  }, [persistLocally]);
+  })();
 
-  // Auth state listener
+  activeSyncPromise = run;
+  return run;
+}
+
+/** Test-only reset helper for isolated Vitest runs. */
+export function __resetSmartCartSyncForTests() {
+  activeSyncPromise = null;
+  activeSyncUserId = null;
+  lastSyncedUserId = null;
+}
+
+export function useSmartCart() {
+  const [items, setItems] = useState<CartItem[]>(() => readLocalCart());
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = currentUserId;
+
+  const persistLocally = useCallback((newItems: CartItem[]) => {
+    const sanitized = newItems.map((i) => ({ ...i, quantity: clampQty(i.quantity) }));
+    setItems(sanitized);
+    writeLocalCart(sanitized);
+  }, []);
+
+  // Auth state listener — deduplicated via module-level single-flight sync lock
   useEffect(() => {
     let active = true;
 
+    const handleAuthUser = (event: string, uid: string | null) => {
+      if (!active) return;
+      setCurrentUserId(uid);
+
+      if (uid) {
+        // Only run DB sync if this user hasn't already been synced in this session,
+        // or on explicit sign-in / initial session handoff
+        if (lastSyncedUserId !== uid || event === "SIGNED_IN") {
+          void syncCartWithSupabaseOnce(uid);
+        } else {
+          // Already synced: simply ensure local React state matches localStorage
+          setItems(readLocalCart());
+        }
+      } else if (event === "SIGNED_OUT") {
+        lastSyncedUserId = null;
+        writeCartOwner("guest");
+        writeLocalCart([]);
+        setItems([]);
+      } else if (!readCartOwner()) {
+        writeCartOwner("guest");
+      }
+    };
+
     supabase.auth.getUser().then(({ data: userRes }) => {
       if (!active) return;
-      const uid = userRes?.user?.id || null;
-      setCurrentUserId(uid);
-      if (uid) {
-        syncWithSupabase(uid);
-      }
+      handleAuthUser("GET_USER", userRes?.user?.id || null);
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      const uid = session?.user?.id || null;
-      setCurrentUserId(uid);
-      if (uid) {
-        syncWithSupabase(uid);
-      }
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      handleAuthUser(event, session?.user?.id || null);
     });
 
     return () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [syncWithSupabase]);
+  }, []);
 
   // Listen for cross-component / cross-tab updates
   useEffect(() => {
     const handleUpdate = () => {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        setItems(saved ? JSON.parse(saved) : []);
-      } catch (e) {
-        console.error(e);
-      }
+      setItems(readLocalCart());
     };
     window.addEventListener(EVENT_NAME, handleUpdate);
     window.addEventListener("storage", handleUpdate);
@@ -193,16 +275,12 @@ export function useSmartCart() {
   }, []);
 
   const addToCart = useCallback(
-    (item: Omit<CartItem, "quantity"> & { quantity?: number | undefined }, lang: "en" | "ar" = "en") => {
-      const qtyToAdd = item.quantity || 1;
-      const current = (() => {
-        try {
-          const s = localStorage.getItem(STORAGE_KEY);
-          return s ? (JSON.parse(s) as CartItem[]) : [];
-        } catch {
-          return [];
-        }
-      })();
+    (
+      item: Omit<CartItem, "quantity"> & { quantity?: number | undefined },
+      lang: "en" | "ar" = "en"
+    ) => {
+      const qtyToAdd = clampQty(item.quantity ?? 1);
+      const current = readLocalCart();
 
       const existingIndex = current.findIndex((i) => i.id === item.id);
       let updated: CartItem[];
@@ -212,7 +290,7 @@ export function useSmartCart() {
       if (existing) {
         targetItem = {
           ...existing,
-          quantity: existing.quantity + qtyToAdd,
+          quantity: clampQty(existing.quantity + qtyToAdd),
         };
         updated = [...current];
         updated[existingIndex] = targetItem;
@@ -225,10 +303,10 @@ export function useSmartCart() {
         updated = [...current, targetItem];
       }
 
+      const uid = userIdRef.current;
+      writeCartOwner(uid ?? "guest");
       persistLocally(updated);
 
-      // If user is logged in, sync to Supabase
-      const uid = userIdRef.current;
       if (uid) {
         supabase
           .from("cart_items")
@@ -249,15 +327,7 @@ export function useSmartCart() {
 
   const updateQuantity = useCallback(
     (id: string, delta: number) => {
-      const current = (() => {
-        try {
-          const s = localStorage.getItem(STORAGE_KEY);
-          return s ? (JSON.parse(s) as CartItem[]) : [];
-        } catch {
-          return [];
-        }
-      })();
-
+      const current = readLocalCart();
       let updatedTarget: CartItem | null = null;
       let willDelete = false;
 
@@ -266,7 +336,7 @@ export function useSmartCart() {
           if (item.id === id) {
             const newQty = item.quantity + delta;
             if (newQty > 0) {
-              updatedTarget = { ...item, quantity: newQty };
+              updatedTarget = { ...item, quantity: clampQty(newQty) };
               return updatedTarget;
             }
             willDelete = true;
@@ -307,15 +377,7 @@ export function useSmartCart() {
 
   const removeFromCart = useCallback(
     (id: string, lang: "en" | "ar" = "en") => {
-      const current = (() => {
-        try {
-          const s = localStorage.getItem(STORAGE_KEY);
-          return s ? (JSON.parse(s) as CartItem[]) : [];
-        } catch {
-          return [];
-        }
-      })();
-
+      const current = readLocalCart();
       const item = current.find((i) => i.id === id);
       const updated = current.filter((i) => i.id !== id);
       persistLocally(updated);

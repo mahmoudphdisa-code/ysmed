@@ -94,17 +94,42 @@ export function IndustrialBundlesSelector({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((bundle) => (
-            <IndustrialBundleCard
-              key={bundle.id}
-              bundle={bundle}
-              onCustomize={onCustomizeBundle}
-              onViewDetails={(b) => setSelectedBundle(b)}
-              onRequestQuote={onRequestQuoteBundle}
-            />
-          ))}
-        </div>
+        {filtered.length === 0 ? (
+          <div className="glass rounded-3xl p-10 text-center border border-border/80 max-w-lg mx-auto space-y-3">
+            <Package className="size-10 mx-auto text-muted-foreground/50" />
+            <h3 className="text-base font-bold text-foreground">
+              {lang === "ar"
+                ? "لا توجد باقات متاحة لهذا القطاع حالياً"
+                : "No bundles available for this segment"}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {lang === "ar"
+                ? "جرّب عرض جميع الباقات الصناعية أو اطلب عرض سعر مخصص لمنشأتك."
+                : "Try viewing all industrial bundles or request a tailored quote for your facility."}
+            </p>
+            <Button
+              type="button"
+              variant="hero"
+              size="sm"
+              onClick={() => setActiveSegment("all")}
+              className="rounded-xl mt-2"
+            >
+              {lang === "ar" ? "عرض جميع الباقات" : "Show All Bundles"}
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map((bundle) => (
+              <IndustrialBundleCard
+                key={bundle.id}
+                bundle={bundle}
+                onCustomize={onCustomizeBundle}
+                onViewDetails={(b) => setSelectedBundle(b)}
+                onRequestQuote={onRequestQuoteBundle}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Bundle Details Modal */}

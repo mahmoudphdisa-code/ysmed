@@ -31,10 +31,15 @@ const iconMap: Record<string, React.ElementType> = {
 interface SmartCategoryNavProps {
   selectedCategory: string;
   onSelectCategory: (id: string) => void;
+  categoryCounts?: Record<string, number>;
 }
 
-export function SmartCategoryNav({ selectedCategory, onSelectCategory }: SmartCategoryNavProps) {
-  const { lang, tl } = useI18n();
+export function SmartCategoryNav({
+  selectedCategory,
+  onSelectCategory,
+  categoryCounts,
+}: SmartCategoryNavProps) {
+  const { tl } = useI18n();
 
   return (
     <div className="w-full overflow-x-auto py-2 scrollbar-none">
@@ -61,7 +66,7 @@ export function SmartCategoryNav({ selectedCategory, onSelectCategory }: SmartCa
                     isSelected ? "bg-background/25 text-background" : "bg-surface border border-border/60 text-muted-foreground"
                   }`}
                 >
-                  {cat.count}
+                  {categoryCounts ? (categoryCounts[cat.id] ?? 0) : cat.count}
                 </span>
               )}
             </button>
