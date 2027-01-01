@@ -55,6 +55,7 @@ import {
   Receipt,
   FileCheck,
   Factory,
+  MoonStar,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,6 +75,7 @@ import { IndustrialStoreTab } from "@/components/admin/IndustrialStoreTab";
 import { HeroAdsTab } from "@/components/admin/HeroAdsTab";
 import { BundlesPackagesTab } from "@/components/admin/BundlesPackagesTab";
 import { InteractiveWidgetsControl } from "@/components/admin/InteractiveWidgetsControl";
+import { AdhkarTab } from "@/components/admin/AdhkarTab";
 import { initialHeroAds, type HeroAdSlide } from "@/data/heroAdsData";
 import { loadLocalHeroAds, mapDbRowToHeroAd, sortHeroAds } from "@/hooks/useHeroAds";
 import { smartPackages as initialSmartPackages, type SmartPackage } from "@/data/smartHomesData";
@@ -229,11 +231,11 @@ function Page() {
   const [customers, setCustomers] = useState<Profile[]>([]);
   const [rolesMap, setRolesMap] = useState<Record<string, string>>({});
   
-  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store | bundles | hero-ads
-  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "bundles" | "hero-ads">(() => {
+  // Navigation & Tabs: overview | inquiries | customers | portfolio | smart-store | industrial-store | bundles | hero-ads | adhkar
+  const [tab, setTabState] = useState<"overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "bundles" | "hero-ads" | "adhkar">(() => {
     if (typeof window !== "undefined") {
       const p = new URLSearchParams(window.location.search).get("tab");
-      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store" || p === "bundles" || p === "hero-ads") {
+      if (p === "inquiries" || p === "customers" || p === "portfolio" || p === "smart-store" || p === "industrial-store" || p === "bundles" || p === "hero-ads" || p === "adhkar") {
         return p;
       }
     }
@@ -251,7 +253,7 @@ function Page() {
     return "all";
   });
 
-  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "bundles" | "hero-ads") => {
+  const setTab = useCallback((newTab: "overview" | "inquiries" | "customers" | "portfolio" | "smart-store" | "industrial-store" | "bundles" | "hero-ads" | "adhkar") => {
     setTabState(newTab);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -2240,6 +2242,17 @@ function Page() {
             >
               <Sparkles className="size-4" />
               {t("heroAdsTab")} ({heroAdsList.length})
+            </Button>
+
+            {/* TAB 9: ISLAMIC ADHKAR */}
+            <Button
+              variant={tab === "adhkar" ? "hero" : "outline"}
+              size="sm"
+              onClick={() => setTab("adhkar")}
+              className="rounded-xl flex items-center gap-1.5"
+            >
+              <MoonStar className="size-4" />
+              {t("adhkarTab")}
             </Button>
           </div>
 
@@ -4531,6 +4544,13 @@ function Page() {
             createModalOpen={isCreatingHeroAd}
             setCreateModalOpen={setIsCreatingHeroAd}
           />
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            TAB 9: ISLAMIC ADHKAR POP-UP SYSTEM (40 ADHKAR + SUPABASE)
+        ═══════════════════════════════════════════════════════════════════ */}
+        {tab === "adhkar" && (
+          <AdhkarTab currentUserId={currentUserId} />
         )}
       </Section>
 

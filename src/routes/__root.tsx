@@ -17,6 +17,7 @@ import { Navbar, Footer } from "../components/site/Layout";
 import { MobileBottomNav } from "../components/site/MobileBottomNav";
 import { NativeAppBridge } from "../components/site/NativeAppBridge";
 import { Splash } from "../components/site/Splash";
+import { IslamicAdhkarPopup } from "../components/site/IslamicAdhkarPopup";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -101,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -143,6 +144,7 @@ function RootComponent() {
           <main className="min-h-screen pb-16 md:pb-0"><Outlet /></main>
           <Footer />
           <MobileBottomNav />
+          <IslamicAdhkarPopup />
           <Toaster />
         </I18nProvider>
       </ThemeProvider>

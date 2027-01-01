@@ -223,6 +223,7 @@ const dict = {
   editHeroAd: { en: "Edit Ad Slide", ar: "تعديل الإعلان" },
   bundlesTab: { en: "Bundles & Packages", ar: "الباقات والعروض المجمّعة" },
   addBundle: { en: "Add Bundle / Package", ar: "إضافة باقة" },
+  adhkarTab: { en: "Islamic Adhkar", ar: "الأذكار الإسلامية" },
   priceEgp: { en: "Price (EGP)", ar: "السعر (ج.م)" },
   originalPriceEgp: { en: "Original Price (Before Discount)", ar: "السعر الأصلي (قبل الخصم)" },
   stockStatus: { en: "Stock Status", ar: "حالة التوفر بالمخزن" },
